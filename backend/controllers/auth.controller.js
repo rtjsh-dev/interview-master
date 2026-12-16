@@ -5,6 +5,15 @@ const tokenBlacklistModel = require("../models/blacklist.model")
 const { OAuth2Client } = require("google-auth-library")
 const googleClient = new OAuth2Client()
 
+function getAuthCookieOptions() {
+  const isProduction = process.env.NODE_ENV === "production"
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+  }
+}
+
 async function googleLogin(req, res) {
   try {
     const { credential } = req.body;
@@ -48,9 +57,7 @@ async function googleLogin(req, res) {
       { expiresIn: "7d" }
     );
     res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      ...getAuthCookieOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
     res.json({
@@ -104,7 +111,7 @@ async function registeruserModelController(req, res) {
     { expiresIn: "1d" }
   )
 
-  res.cookie("token", token)
+  res.cookie("token", token, getAuthCookieOptions())
 
   res.status(201).json({
     message: "userModel created successfully",
@@ -154,7 +161,7 @@ async function loginuserModelController(req, res) {
     { expiresIn: "1d" }
   )
 
-  res.cookie("token", token)
+  res.cookie("token", token, getAuthCookieOptions())
 
   res.status(200).json({
     message: "userModel logged in successfully",
@@ -181,7 +188,7 @@ async function logoutuserModelController(req, res) {
     await tokenBlacklistModel.create({ token })
   }
 
-  res.clearCookie("token")
+  res.clearCookie("token", getAuthCookieOptions())
   res.status(200).json({
     message: "userModel logged out successfully!"
   })
