@@ -1,0 +1,104 @@
+// Slate neutrals, blue for anything you can press, cyan for icons and small details.
+// Red is kept for errors and for words to cut.
+
+@mixin day {
+  color-scheme: light;
+  --page: #f8fafc;
+  --sheet: #ffffff;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --ink-soft: #475569;
+  --line: #e2e8f0;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --on-accent: #ffffff;
+  --cyan: #06b6d4;
+  --cyan-text: #0e7490;
+
+  // Panels sit between the page and the cards. Controls need a stronger outline than cards do.
+  --field: #eff3f8;
+  // The same color on the page, for panels the question mark shows through
+  --field-clear: rgb(98 133 185 / .06);
+  --well: #e2e8f0;
+  --edge: #738196;
+  --accent-soft: #e4eefe;
+  --danger: #b91c1c;
+  --card-shade: #dbe3ed;
+  --card-shade-2: #cbd5e1;
+
+  // Shaky, getting there and ready. Outlines and icons use these, and piles are filled with the --fill ones.
+  --level-1: #b45309;
+  --level-2: #2563eb;
+  --level-3: #15803d;
+  // Words to take out of an answer. Kept and vague ones use the green and the amber.
+  --cut: #b91c1c;
+
+  // How active: the same blue, getting deeper
+  --step-0: #ffffff;
+  --step-1: #bfdbfe;
+  --step-2: #60a5fa;
+  --step-3: #2563eb;
+  --step-4: #1e3a8a;
+
+  --watermark: .08;
+  --watermark-front: #38bdf8;
+  --watermark-back: #1e3a8a;
+}
+
+@mixin night {
+  color-scheme: dark;
+  --page: #0b1120;
+  --sheet: #1e293b;
+  --card: #1e293b;
+  --ink: #e2e8f0;
+  --ink-soft: #94a3b8;
+  --line: #334155;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --on-accent: #0b1120;
+  --cyan: #22d3ee;
+  --cyan-text: #67e8f9;
+
+  --field: #121a2b;
+  --field-clear: rgb(150 195 250 / .05);
+  --well: #182235;
+  --edge: #71819a;
+  --accent-soft: #172c4d;
+  --danger: #fca5a5;
+  --card-shade: #334155;
+  --card-shade-2: #28354a;
+
+  --level-1: #fbbf24;
+  --level-2: #60a5fa;
+  --level-3: #4ade80;
+  --cut: #f87171;
+
+  --step-0: transparent;
+  --step-1: #1e3f73;
+  --step-2: #3b78d8;
+  --step-3: #60a5fa;
+  --step-4: #bfdbfe;
+
+  --watermark: .09;
+  --watermark-front: #67e8f9;
+  --watermark-back: #1d4ed8;
+}
+
+:root {
+  --text: 'Sofia Sans Variable', system-ui, sans-serif;
+
+  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-field: 24px;
+
+  --fill-1: #fbbf24;
+  --fill-2: #60a5fa;
+  --fill-3: #4ade80;
+
+  --quick: 140ms;
+  --settle: 260ms cubic-bezier(.2, .8, .2, 1);
+
+  @include day;
+}
+
+[data-theme='dark'] { @include night; }

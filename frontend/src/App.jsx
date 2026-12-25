@@ -1,17 +1,14 @@
-import { RouterProvider } from "react-router"
-import {router} from "./app.route.jsx"
-import { AuthProvider } from "./features/auth/auth.context.jsx"
-import { InterviewProvider } from "./features/interview/interview.context.jsx"
+import { RouterProvider } from 'react-router'
+import { AuthProvider } from './auth/AuthProvider.jsx'
+import { router } from './router.js'
+import { ToastProvider } from './ui/Toasts.jsx'
 
-function App() {
-
+export default function App() {
   return (
-    <AuthProvider>
-      <InterviewProvider>
-        <RouterProvider router={router}/>
-      </InterviewProvider>
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </ToastProvider>
   )
 }
-
-export default App

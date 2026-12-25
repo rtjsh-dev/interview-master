@@ -1,0 +1,42 @@
+// Behind everything on the page, and faint enough to read over
+
+.watermark {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  perspective: 1100px;
+  opacity: var(--watermark);
+  pointer-events: none;
+  transition: opacity 400ms ease-out;
+  &.is-away { opacity: 0; }
+}
+.watermark-float, .watermark-mark { transform-style: preserve-3d; }
+.watermark-mark {
+  position: relative;
+  width: .714em;
+  height: 1em;
+  font-size: clamp(340px, 74vh, 720px);
+  will-change: transform;
+}
+.watermark-mark svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translateZ(calc(var(--depth) * .1em));
+  --slice: color-mix(in oklab, var(--watermark-front) var(--shade), var(--watermark-back));
+  path { fill: none; stroke: var(--slice); stroke-linecap: round; }
+  circle { fill: var(--slice); }
+}
+
+.landing .hero > *, .landing > section > *, .foot > *, .shell-top, .shell > main { position: relative; }
+.landing .hero > *, .landing > section > *, .foot > * { z-index: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .watermark-float { animation: float 7s ease-in-out infinite alternate; }
+}
+@keyframes float { from { transform: translateY(-14px) rotateY(-5deg); } to { transform: translateY(14px) rotateY(5deg); } }

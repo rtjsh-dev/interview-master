@@ -1,9 +1,15 @@
-const userModel = require("../models/user.model")
 const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
-const tokenBlacklistModel = require("../models/blacklist.model")
 const { OAuth2Client } = require("google-auth-library")
+const userModel = require("../models/user.model")
+const tokenBlacklistModel = require("../models/blacklist.model")
+const interviewReportModel = require("../models/interviewreport.model.js")
+const mockSessionModel = require("../models/mock.model.js")
+const activityModel = require("../models/activity.model.js")
+const HttpError = require("../utils/http-error.js")
+
 const googleClient = new OAuth2Client()
+const SESSION_MS = 7 * 24 * 60 * 60 * 1000
 
 function getAuthCookieOptions() {
   const isProduction = process.env.NODE_ENV === "production"
@@ -14,209 +20,170 @@ function getAuthCookieOptions() {
   }
 }
 
-async function googleLogin(req, res) {
-  try {
-    const { credential } = req.body;
-    if (!credential) return res.status(400).json({ message: "Missing credential" });
+function startSession(res, user) {
+  const token = jwt.sign(
+    { id: user._id, username: user.username },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  )
+  res.cookie("token", token, { ...getAuthCookieOptions(), maxAge: SESSION_MS })
+}
 
-    const clientId = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID
-    if (!clientId) {
-      return res.status(500).json({ message: "Google sign-in is not configured on the server" })
-    }
-
-    // Verifies signature, expiry and that the token was issued for YOUR client ID
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: clientId,
-    });
-    const p = ticket.getPayload();
-    if (!p?.sub || !p.email || !p.email_verified) {
-      return res.status(401).json({ message: "Google account email is not verified" });
-    }
-
-    let user = await userModel.findOne({ $or: [{ googleId: p.sub }, { email: p.email }] });
-    if (!user) {
-      const username = `${p.email.split("@")[0]}_${p.sub.slice(-6)}`
-      user = await userModel.create({
-        googleId: p.sub,
-        username,
-        email: p.email,
-        name: p.name,
-        avatar: p.picture,
-      });
-    } else if (!user.googleId) {
-      user.googleId = p.sub; // link to an existing email account
-      user.name ||= p.name
-      user.avatar ||= p.picture
-      await user.save();
-    }
-
-    const token = jwt.sign(
-      { id: user._id, username: user.username },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-    res.cookie("token", token, {
-      ...getAuthCookieOptions(),
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-    res.json({
-      user: {
-        id: user._id,
-        username: user.username,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-      },
-    });
-  } catch (err) {
-    console.error("Google login error", err);
-    res.status(401).json({ message: "Google authentication failed" });
+function toUserResponse(user) {
+  return {
+    id: user._id,
+    username: user.username,
+    name: user.name || "",
+    email: user.email,
+    avatar: user.avatar || "",
+    about: user.about || "",
+    savedResume: user.savedResume?.text
+      ? { name: user.savedResume.name, savedAt: user.savedResume.savedAt }
+      : null,
+    hasPassword: Boolean(user.password)
   }
 }
-/**
- * @name registeruserModelController
- * @route POST /api/auth/register
- * @description Register a new user, expects username, email and password
- * @access Public
- */
-async function registeruserModelController(req, res) {
+
+/** Older accounts may hold an email with capitals, so match both spellings. */
+const emailMatch = (email) => ({ $in: [...new Set([email, email.toLowerCase()])] })
+
+async function findCurrentUser(req) {
+  const user = await userModel.findById(req.user.id)
+  if (!user) throw new HttpError(401, "Please sign in to continue.")
+  return user
+}
+
+/** POST /api/auth/google: sign in or register with a Google Identity credential. */
+async function googleLogin(req, res) {
+  const clientId = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID
+  if (!clientId) throw new HttpError(500, "Google sign-in is not configured on the server.")
+
+  let profile
+  try {
+    // Verifies signature, expiry and that the token was issued for this client ID
+    const ticket = await googleClient.verifyIdToken({ idToken: req.body.credential, audience: clientId })
+    profile = ticket.getPayload()
+  } catch (error) {
+    console.error("Google sign-in failed:", error.message)
+    throw new HttpError(401, "Google sign-in failed. Please try again.")
+  }
+  if (!profile?.sub || !profile.email || !profile.email_verified) {
+    throw new HttpError(401, "Google account email is not verified.")
+  }
+
+  let user = await userModel.findOne({ $or: [{ googleId: profile.sub }, { email: profile.email }] })
+  if (!user) {
+    user = await userModel.create({
+      googleId: profile.sub,
+      username: `${profile.email.split("@")[0]}_${profile.sub.slice(-6)}`,
+      email: profile.email,
+      name: profile.name,
+      avatar: profile.picture,
+    })
+  } else if (!user.googleId) {
+    user.googleId = profile.sub // link to an existing email account
+    user.name ||= profile.name
+    user.avatar ||= profile.picture
+    await user.save()
+  }
+
+  startSession(res, user)
+  res.json({ user: toUserResponse(user) })
+}
+
+/** POST /api/auth/register */
+async function register(req, res) {
   const { username, email, password } = req.body
 
-  if (!username || !email || !password) {
-    return res.status(400).json({
-      message: "Please provide username, email and password"
-    })
+  if (await userModel.exists({ $or: [{ username }, { email: emailMatch(email) }] })) {
+    throw new HttpError(409, "An account with that email or username already exists.")
   }
-
-  const isuserModelAlreadyExists = await userModel.findOne({
-    $or: [{ username }, { email }]
-  })
-  if (isuserModelAlreadyExists) {
-    return res.status(400).json({
-      message: "Account already exists with this email address or username"
-    })
-  }
-
-  const hash = await bcrypt.hash(password, 10)
 
   const user = await userModel.create({
     username,
-    email,
-    password: hash
-  })
-  const token = jwt.sign(
-    { id: user._id, username: user.username },
-    process.env.JWT_SECRET,
-    { expiresIn: "1d" }
-  )
-
-  res.cookie("token", token, getAuthCookieOptions())
-
-  res.status(201).json({
-    message: "userModel created successfully",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
-    }
+    email: email.toLowerCase(),
+    password: await bcrypt.hash(password, 10)
   })
 
+  startSession(res, user)
+  res.status(201).json({ message: "Account created.", user: toUserResponse(user) })
 }
 
-/**
- * @name loginuserModelController
- * @route POST /api/auth/login
- * @description Login a user, expects username, email and password
- * @access Public
- */
+/** POST /api/auth/login */
+async function login(req, res) {
+  const { email, password } = req.body
+  const user = await userModel.findOne({ email: emailMatch(email) })
 
-async function loginuserModelController(req, res) {
-  const { email, username, password } = req.body;
-  const user = await userModel.findOne({ email })
-
-  if (!user) {
-    return res.status(400).json({
-      message: "Invalid email or password"
-    })
+  if (user && !user.password) {
+    throw new HttpError(400, "This account uses Google sign-in. Please continue with Google.")
+  }
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    throw new HttpError(400, "Invalid email or password.")
   }
 
-  if (!user.password) {
-    return res.status(400).json({
-      message: "This account uses Google sign-in. Please continue with Google.",
-    })
-  }
-
-  const isPasswordvalid = await bcrypt.compare(password, user.password)
-
-  if (!isPasswordvalid) {
-    return res.status((400)).json({
-      message: "Invalid email or password"
-    })
-  }
-
-  const token = jwt.sign(
-    { id: user._id, username: user.username },
-    process.env.JWT_SECRET,
-    { expiresIn: "1d" }
-  )
-
-  res.cookie("token", token, getAuthCookieOptions())
-
-  res.status(200).json({
-    message: "userModel logged in successfully",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
-    }
-  })
-
-
+  startSession(res, user)
+  res.json({ message: "Signed in.", user: toUserResponse(user) })
 }
 
-/**
- * @name logoutuserModelController
- * @route GET /api/auth/logout
- * @description Clear token from user cookie and add token in the blacklist
- * @access Public
- */
+/** POST /api/auth/logout: clears the cookie and blocks the token from being reused. */
+async function logout(req, res) {
+  const { token } = req.cookies
+  if (token) await tokenBlacklistModel.create({ token })
+  res.clearCookie("token", getAuthCookieOptions())
+  res.json({ message: "Signed out." })
+}
 
-async function logoutuserModelController(req, res) {
-  const token = req.cookies.token
-  if (token) {
-    await tokenBlacklistModel.create({ token })
+/** GET /api/auth/get-me */
+async function getMe(req, res) {
+  res.json({ user: toUserResponse(await findCurrentUser(req)) })
+}
+
+/** PATCH /api/auth/me */
+async function updateMe(req, res) {
+  const user = await findCurrentUser(req)
+  const { removeSavedResume, ...fields } = req.body
+
+  if (fields.username && fields.username !== user.username && await userModel.exists({ username: fields.username })) {
+    throw new HttpError(409, "That username is taken.")
   }
+  user.set(fields)
+  if (removeSavedResume) user.savedResume = undefined
+  await user.save()
+
+  res.json({ message: "Saved.", user: toUserResponse(user) })
+}
+
+/** PUT /api/auth/password: change a password, or set the first one on a Google account. */
+async function changePassword(req, res) {
+  const user = await findCurrentUser(req)
+  const { currentPassword, newPassword } = req.body
+
+  if (user.password && !(await bcrypt.compare(currentPassword, user.password))) {
+    throw new HttpError(400, "Your current password is not correct.")
+  }
+  user.password = await bcrypt.hash(newPassword, 10)
+  await user.save()
+
+  res.json({ message: "Password updated.", user: toUserResponse(user) })
+}
+
+/** DELETE /api/auth/me: removes the account and everything it owns. */
+async function deleteMe(req, res) {
+  const user = await findCurrentUser(req)
+  if (req.body.confirmEmail.toLowerCase() !== user.email.toLowerCase()) {
+    throw new HttpError(400, "That doesn't match your account email.")
+  }
+
+  await Promise.all([
+    interviewReportModel.deleteMany({ user: user._id }),
+    mockSessionModel.deleteMany({ user: user._id }),
+    activityModel.deleteMany({ user: user._id })
+  ])
+  await user.deleteOne()
+  await tokenBlacklistModel.create({ token: req.cookies.token })
 
   res.clearCookie("token", getAuthCookieOptions())
-  res.status(200).json({
-    message: "userModel logged out successfully!"
-  })
+  res.json({ message: "Your account and all its data have been deleted." })
 }
 
-/**
- * @name getMeController
- * @description Get the current logged in user details
- * @access Public
- */
-async function getMeController(req, res) {
-  const user = await userModel.findById(req.user.id)
-
-  res.status(200).json({
-    message: "userModel details fetched successfully",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
-    }
-  })
-}
-
-module.exports = {
-  googleLogin,
-  registerUserController: registeruserModelController,
-  loginUserController: loginuserModelController,
-  logoutUserController: logoutuserModelController,
-  getMeController,
-}
-
+module.exports = { googleLogin, register, login, logout, getMe, updateMe, changePassword, deleteMe }

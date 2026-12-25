@@ -2,9 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="/favicon.png" />
+    <!-- All text is set in this, so it loads with the page instead of after the styles -->
+    <link rel="preload" as="font" type="font/woff2" href="./node_modules/@fontsource-variable/sofia-sans/files/sofia-sans-latin-wght-normal.woff2" crossorigin />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Interview Master</title>
+    <meta name="theme-color" content="#f8fafc" />
+    <title>Interview Master: practice your next interview</title>
+    <meta name="description" content="Paste a job post and add your resume. Get the questions you're likely to face, honest marks on every answer, and a plan for the days you have left." />
+    <meta property="og:title" content="Interview Master" />
+    <meta property="og:description" content="Answer it here first: the questions your interview is likely to ask, marked before it counts." />
+    <meta property="og:type" content="website" />
+    <script>
+      // Set the theme before first paint so dark mode never flashes white.
+      (function () {
+        var theme
+        try { theme = localStorage.getItem('theme') } catch (e) { /* storage blocked */ }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        }
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

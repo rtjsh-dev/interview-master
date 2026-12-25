@@ -1,0 +1,93 @@
+.today { display: grid; gap: 64px clamp(40px, 5vw, 80px); }
+
+.next {
+  display: grid;
+  gap: 40px clamp(32px, 4vw, 64px);
+  align-items: center;
+  margin: 0;
+  padding: clamp(24px, 3.4vw, 48px);
+  border-radius: var(--radius-field);
+  background: var(--field-clear);
+  &.is-quiet { gap: 12px; }
+}
+.next-when { display: grid; gap: 28px; }
+.countdown {
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.4;
+  strong { display: block; margin-bottom: 16px; font: 500 clamp(3.25rem, 5.4vw, 5rem)/1 var(--text); letter-spacing: -.025em; white-space: nowrap; }
+  > .display-1 { display: block; margin-bottom: 12px; }
+  a { color: inherit; font-weight: 600; }
+}
+.next-pile h2 { margin-bottom: 16px; font: 500 1.25rem/1.15 var(--text); }
+.next-card { padding-bottom: 28px; .btn { justify-self: start; } }
+
+@media (min-width: 1240px) { .next { grid-template-columns: minmax(0, 1.05fr) minmax(0, .85fr) minmax(0, 1fr); } }
+@media (min-width: 760px) and (max-width: 1239px) {
+  .next { grid-template-columns: 1fr 1fr; }
+  .next-when { grid-column: 1 / -1; }
+}
+@media (max-width: 759px) { .next { margin: 0 -8px; padding: 28px 20px; } }
+
+@media (min-width: 1024px) {
+  .today { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .next, .today-jobs { grid-column: 1 / -1; }
+  .today-plan { grid-column: 1 / -1; }
+  .today-trend, .today-activity { grid-column: span 6; }
+}
+@media (min-width: 1240px) {
+  .today-plan { grid-column: span 5; }
+  .today-trend { grid-column: span 4; }
+  .today-activity { grid-column: span 3; }
+}
+
+.trend { position: relative; height: 220px; margin: 28px 0 8px; }
+.trend-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); small { position: absolute; right: 0; bottom: 2px; color: var(--ink-soft); font-size: .9375rem; font-variant-numeric: tabular-nums; } }
+.trend-plot { position: absolute; inset: 0 52px 0 14px; }
+.trend-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.trend-plot polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+// Drawn from the first interview to the latest, each point as the line gets to it
+.trend-plot svg { animation: draw 800ms linear backwards; }
+@keyframes draw { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
+.trend-point {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  margin: 0 0 -16px -16px;
+  color: var(--ink);
+  text-decoration: none;
+  &::before { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--page); transition: transform var(--quick); }
+  animation: stamp 200ms calc(var(--at) * 8ms) ease-out backwards;
+  &:is(:hover, :focus-visible)::before { transform: scale(1.35); }
+  &.is-latest::before { inset: 7px; box-shadow: 0 0 0 3px var(--page); }
+  b { position: absolute; right: 50%; bottom: 100%; transform: translateX(50%); font: 500 1.25rem/1.15 var(--text); }
+}
+.trend-tip {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 4px);
+  left: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 1rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--quick);
+}
+.trend-point.is-right .trend-tip { right: 0; left: auto; }
+.trend-point:is(:hover, :focus-visible) .trend-tip { opacity: 1; }
+
+.activity-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); grid-auto-columns: minmax(0, 1fr); gap: 4px; max-width: 420px; aspect-ratio: 12 / 7; }
+.activity-grid i, .activity-key i { border-radius: 4px; }
+.activity-grid i:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+.activity .is-0 { background: var(--well); }
+.activity .is-1 { background: var(--step-1); }
+.activity .is-2 { background: var(--step-2); }
+.activity .is-3 { background: var(--step-3); }
+.activity .is-4 { background: var(--step-4); }
+.activity figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; max-width: 420px; margin-top: 14px; }
+.activity-key { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); i { width: 16px; height: 16px; } }

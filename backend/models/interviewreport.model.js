@@ -1,136 +1,78 @@
 const mongoose = require("mongoose")
 
+const APPLICATION_STATUSES = ["saved", "applied", "interviewing", "offer", "closed"]
+
 /**
- * - job description: String
- * - resume text: String
- * - self description: String
- * - matchScore: Number
- * With the help of AI
- * - Technical questions :
- * [{
- *    question: "",
- *    intention: "",
- *    answer: ""
- * }]
- * - Behavioral questions :
- * [{
- *  question: "",
- *  intention: "",
- *  answer: ""
- * }]
- * - Skill gaps :
- * [{
- *    skill: "",
- *    severity: {
- *      type: String,
- *      enum: ["low","medium","high"]
- *    }  
- * }]
- * - Preparation plan :[{
- *      day: Number,
- *      focus: String,
- *      tasks:[String]
- * }]
- * 
+ * The AI writes question, intention, answer, topic and difficulty.
+ * The candidate adds confidence, bookmarked and note while practicing.
  */
-
-const technicalQuestionSchema = new mongoose.Schema({
-  question: {
-    type: String,
-    required: [true, "Technical question is required."]
-  },
-  intention: {
-    type: String,
-    required: [true, "Intention is required."]
-  },
-  answer: {
-    type: String,
-    required: [true, "Answer is required."]
-  }
-}, {
-  _id: false
-})
-
-const behavioralQuestionSchema = new mongoose.Schema({
-  question: {
-    type: String,
-    required: [true, "Technical question is required."]
-  },
-  intention: {
-    type: String,
-    required: [true, "Intention is required."]
-  },
-  answer: {
-    type: String,
-    required: [true, "Answer is required."]
-  }
+const questionSchema = new mongoose.Schema({
+  question: { type: String, required: [true, "Question is required."] },
+  intention: { type: String, required: [true, "Intention is required."] },
+  answer: { type: String, required: [true, "Answer is required."] },
+  topic: String,
+  difficulty: { type: String, enum: ["easy", "medium", "hard"] },
+  // 0 not practiced, 1 shaky, 2 getting there, 3 ready
+  confidence: { type: Number, min: 0, max: 3, default: 0 },
+  bookmarked: { type: Boolean, default: false },
+  note: { type: String, default: "" }
 }, {
   _id: false
 })
 
 const skillGapSchema = new mongoose.Schema({
-  skill: {
-    type: String,
-    required: [true, "Skill is required."]
-  },
+  skill: { type: String, required: [true, "Skill is required."] },
   severity: {
     type: String,
     enum: ["low", "medium", "high"],
     required: [true, "Severity is required."]
-  }
+  },
+  reason: String,
+  action: String
 }, {
   _id: false
 })
 
 const preparationPlanSchema = new mongoose.Schema({
-  day: {
-    type: Number,
-    required: [true, "Day is required."]
-  },
-  focus: {
-    type: String,
-    required: [true, "Focus is required."]
-  },
-  tasks: [{
-    type: String,
-    required: [true, "Task is required."]
-  }]
+  day: { type: Number, required: [true, "Day is required."] },
+  focus: { type: String, required: [true, "Focus is required."] },
+  tasks: [{ type: String, required: [true, "Task is required."] }],
+  // Indexes into tasks
+  doneTasks: { type: [Number], default: [] }
 }, {
   _id: false
 })
 
 const interviewReportSchema = new mongoose.Schema({
-  jobDescription: {
-    type: String,
-    required: [true, "Job description is required."]
-  },
-  resume: {
-    type: String
-  },
-  selfDescription: {
-    type: String
-  },
-  generatedResumePdf: {
-    type: Buffer,
-    select: false
-  },
-  matchScore: {
-    type: Number,
-    min: 0,
-    max: 100
-  },
-  technicalQuestions: [technicalQuestionSchema],
-  behavioralQuestions: [behavioralQuestionSchema],
-  skillGaps: [skillGapSchema],
-  preparationPlan: [preparationPlanSchema],
   user: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "users"
+    ref: "user",
+    index: true
   },
-  title: {
-    type: String,
-    required: [true, "Job title is required."]
-  }
+  title: { type: String, required: [true, "Job title is required."] },
+  company: { type: String, default: "" },
+  status: { type: String, enum: APPLICATION_STATUSES, default: "saved" },
+  // Calendar date as YYYY-MM-DD, so it never shifts between time zones
+  interviewDate: { type: String, default: "" },
+
+  jobDescription: { type: String, required: [true, "Job description is required."] },
+  resume: String,
+  selfDescription: String,
+
+  matchScore: { type: Number, min: 0, max: 100 },
+  summary: String,
+  strengths: [String],
+  technicalQuestions: [questionSchema],
+  behavioralQuestions: [questionSchema],
+  skillGaps: [skillGapSchema],
+  preparationPlan: [preparationPlanSchema],
+
+  coverLetter: {
+    body: String,
+    tone: String,
+    updatedAt: Date
+  },
+  generatedResumePdf: { type: Buffer, select: false }
 }, {
   timestamps: true
 })
@@ -138,3 +80,4 @@ const interviewReportSchema = new mongoose.Schema({
 const interviewReportModel = mongoose.model("InterviewReport", interviewReportSchema)
 
 module.exports = interviewReportModel
+module.exports.APPLICATION_STATUSES = APPLICATION_STATUSES

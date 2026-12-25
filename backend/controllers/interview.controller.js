@@ -1,143 +1,243 @@
-const pdfParse = require("pdf-parse")
-const generateInterviewReport = require("../services/ai.service.js")
+const ai = require("../services/ai.service.js")
+const { extractResumeText } = require("../services/resume.service.js")
 const { generatePdfFromHtml } = require("../services/pdf.service.js")
 const interviewReportModel = require("../models/interviewreport.model.js")
+const mockSessionModel = require("../models/mock.model.js")
+const userModel = require("../models/user.model")
+const HttpError = require("../utils/http-error.js")
+const { localDay, recordActivity } = require("../utils/activity.js")
 
-const isValidObjectId = (id) => /^[a-f\d]{24}$/i.test(id || "")
+const MAX_QUESTIONS_PER_TYPE = 30
+const DEFAULT_PLAN_DAYS = 7
 
+/** The full report, without the resume text or anything else the page doesn't show. */
 function toReportResponse(report) {
-  const reportData = typeof report.toObject === "function" ? report.toObject() : report
-  const { resume, selfDescription, jobDescription, ...responseData } = reportData
-  return responseData
+  const { resume, selfDescription, generatedResumePdf, ...data } = report.toObject()
+  return data
 }
 
-/**
- * @description Controller to generate interview report based on user self description, resume and job description
- */
-async function generateInterviewReportController(req, res) {
-  const { title, selfDescription, jobDescription } = req.body
-  if (!title?.trim() || !selfDescription?.trim() || !jobDescription?.trim() || !req.file) {
-    return res.status(400).json({
-      message: "Job title, job description, self-description, and resume are required."
-    })
+function toReportSummary(report) {
+  const questions = [...(report.technicalQuestions || []), ...(report.behavioralQuestions || [])]
+  const plan = report.preparationPlan || []
+  return {
+    _id: report._id,
+    title: report.title,
+    company: report.company || "",
+    status: report.status || "saved",
+    interviewDate: report.interviewDate || "",
+    matchScore: report.matchScore ?? 0,
+    createdAt: report.createdAt,
+    questionCount: questions.length,
+    practicedCount: questions.filter((item) => item.confidence > 0).length,
+    // How many questions sit at each confidence level, from 0 (not practiced) to 3 (ready)
+    readiness: [0, 1, 2, 3].map((level) => questions.filter((item) => (item.confidence || 0) === level).length),
+    readyCount: questions.filter((item) => item.confidence === 3).length,
+    taskCount: plan.reduce((sum, day) => sum + (day.tasks?.length || 0), 0),
+    doneTaskCount: plan.reduce((sum, day) => sum + (day.doneTasks?.length || 0), 0)
   }
+}
 
-  const resumeContent = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
-  const interviewReportByAi = await generateInterviewReport({
-    resume: resumeContent.text,
+const SUMMARY_FIELDS = [
+  "title company status interviewDate matchScore createdAt",
+  "technicalQuestions.confidence behavioralQuestions.confidence",
+  "preparationPlan.tasks preparationPlan.doneTasks"
+].join(" ")
+
+function listReportSummaries(userId) {
+  return interviewReportModel.find({ user: userId })
+    .sort({ createdAt: -1 })
+    .select(SUMMARY_FIELDS)
+    .lean()
+    .then((reports) => reports.map(toReportSummary))
+}
+
+async function findReport(req, select = "") {
+  const report = await interviewReportModel
+    .findOne({ _id: req.params.interviewId, user: req.user.id })
+    .select(select)
+  if (!report) throw new HttpError(404, "We couldn't find that report.")
+  return report
+}
+
+/** A plan that ends by the interview: 1 to 14 days, or a week when there is no date. */
+function planLength(interviewDate, today) {
+  if (!interviewDate) return DEFAULT_PLAN_DAYS
+  const days = Math.round((Date.parse(interviewDate) - Date.parse(today)) / 86_400_000)
+  return days < 0 ? DEFAULT_PLAN_DAYS : Math.min(14, Math.max(1, days))
+}
+
+async function resolveResume(req, user) {
+  if (req.file) {
+    return { name: req.file.originalname, text: await extractResumeText(req.file.buffer) }
+  }
+  if (req.body.resumeText) return { name: "Pasted resume", text: req.body.resumeText }
+  if (req.body.useSavedResume && user.savedResume?.text) {
+    return { name: user.savedResume.name, text: user.savedResume.text }
+  }
+  throw new HttpError(400, "Please add your resume as a PDF or as text.")
+}
+
+/** POST /api/interview */
+async function createReport(req, res) {
+  const { title, company, interviewDate, jobDescription, selfDescription, remember } = req.body
+  const user = await userModel.findById(req.user.id)
+  if (!user) throw new HttpError(401, "Please sign in to continue.")
+
+  const resume = await resolveResume(req, user)
+  const generated = await ai.generateInterviewReport({
+    title,
+    company,
+    resume: resume.text,
+    selfDescription,
+    jobDescription,
+    planDays: planLength(interviewDate, localDay(req))
+  })
+
+  const report = await interviewReportModel.create({
+    ...generated,
+    user: user._id,
+    title,
+    company,
+    interviewDate,
+    status: interviewDate ? "interviewing" : "saved",
+    resume: resume.text,
     selfDescription,
     jobDescription
   })
 
-  const interviewReport = await interviewReportModel.create({
-    user: req.user.id,
-    title: title.trim(),
-    resume: resumeContent.text,
-    selfDescription,
-    jobDescription,
-    ...interviewReportByAi
-  })
-  res.status(201).json({
-    message: "Interview Report generated successfully.",
-    data: toReportResponse(interviewReport)
-  })
+  if (remember) {
+    if (selfDescription) user.about = selfDescription
+    if (!req.body.useSavedResume) user.savedResume = { ...resume, savedAt: new Date() }
+    await user.save()
+  }
+  await recordActivity(req)
+
+  res.status(201).json({ message: "Your report is ready.", data: toReportResponse(report) })
 }
 
-/**
- * @description Controller to generate interview report interviewId
- */
-async function getInterviewReportByIdController(req, res) {
-  const { interviewId } = req.params
-
-  if (!isValidObjectId(interviewId)) {
-    return res.status(400).json({ message: "Invalid interview report ID." })
-  }
-
-  const interviewReport = await interviewReportModel.findOne({
-    _id: interviewId,
-    user: req.user.id
-  })
-
-  if (!interviewReport) {
-    return res.status(404).json({
-      message: "Interview Report not found."
-    })
-  }
-
-  res.status(200).json({
-    message: "Interview Report fetched successfully.",
-    data: toReportResponse(interviewReport)
-  })
+/** GET /api/interview/report */
+async function listReports(req, res) {
+  res.json({ data: await listReportSummaries(req.user.id) })
 }
 
-/**
- * @description Controller to get all interview reports of a logged in user
- */
-async function getAllInterviewReportsController(req, res) {
-  const interviewReports = await interviewReportModel.find({ user: req.user.id })
-    .sort({ createdAt: -1 })
-    .select("title matchScore createdAt")
-  res.status(200).json({
-    message: "Interview Reports fetched successfully.",
-    data: interviewReports.map(toReportResponse)
-  })
+/** GET /api/interview/report/:interviewId */
+async function getReport(req, res) {
+  res.json({ data: toReportResponse(await findReport(req)) })
 }
 
-async function generateResumePdfController(req, res) {
-  const { interviewReportId } = req.params
-  if (!isValidObjectId(interviewReportId)) {
-    return res.status(400).json({ message: "Invalid interview report ID." })
+/** PATCH /api/interview/report/:interviewId: title, company, status or interview date. */
+async function updateReport(req, res) {
+  const report = await findReport(req)
+  report.set(req.body)
+  await report.save()
+  res.json({ message: "Saved.", data: toReportResponse(report) })
+}
+
+/** DELETE /api/interview/report/:interviewId */
+async function deleteReport(req, res) {
+  const report = await findReport(req, "_id")
+  await mockSessionModel.deleteMany({ report: report._id, user: req.user.id })
+  await report.deleteOne()
+  res.json({ message: "Report deleted." })
+}
+
+/** PATCH /api/interview/report/:interviewId/question: confidence, bookmark or note. */
+async function updateQuestion(req, res) {
+  const { type, index, ...changes } = req.body
+  const path = `${type}Questions.${index}`
+  const update = Object.fromEntries(Object.entries(changes).map(([key, value]) => [`${path}.${key}`, value]))
+
+  const result = await interviewReportModel.updateOne(
+    { _id: req.params.interviewId, user: req.user.id, [path]: { $exists: true } },
+    { $set: update }
+  )
+  if (!result.matchedCount) throw new HttpError(404, "We couldn't find that question.")
+  if (changes.confidence) await recordActivity(req)
+
+  res.json({ message: "Saved." })
+}
+
+/** PATCH /api/interview/report/:interviewId/task: tick or untick a plan task. */
+async function updateTask(req, res) {
+  const { planIndex, taskIndex, done } = req.body
+  const path = `preparationPlan.${planIndex}`
+
+  const result = await interviewReportModel.updateOne(
+    { _id: req.params.interviewId, user: req.user.id, [`${path}.tasks.${taskIndex}`]: { $exists: true } },
+    { [done ? "$addToSet" : "$pull"]: { [`${path}.doneTasks`]: taskIndex } }
+  )
+  if (!result.matchedCount) throw new HttpError(404, "We couldn't find that task.")
+  if (done) await recordActivity(req)
+
+  res.json({ message: "Saved." })
+}
+
+/** POST /api/interview/report/:interviewId/questions: add more questions of one type. */
+async function addQuestions(req, res) {
+  const { type, topic } = req.body
+  const field = `${type}Questions`
+  const report = await findReport(req)
+
+  const room = MAX_QUESTIONS_PER_TYPE - report[field].length
+  if (room <= 0) throw new HttpError(400, `This report already has ${MAX_QUESTIONS_PER_TYPE} ${type} questions.`)
+
+  const questions = await ai.generateMoreQuestions({ report, type, topic, count: Math.min(4, room) })
+  report[field].push(...questions)
+  await report.save()
+
+  res.status(201).json({ message: `Added ${questions.length} questions.`, data: toReportResponse(report) })
+}
+
+/** POST /api/interview/report/:interviewId/cover-letter */
+async function createCoverLetter(req, res) {
+  const report = await findReport(req)
+  if (!report.resume?.trim()) throw new HttpError(422, "This report has no resume to write from.")
+
+  const { tone } = req.body
+  report.coverLetter = { body: await ai.generateCoverLetter({ report, tone }), tone, updatedAt: new Date() }
+  await report.save()
+  res.status(201).json({ message: "Your cover letter is ready.", data: report.coverLetter })
+}
+
+/** PUT /api/interview/report/:interviewId/cover-letter: save the candidate's edits. */
+async function saveCoverLetter(req, res) {
+  const report = await findReport(req)
+  report.set({ "coverLetter.body": req.body.body, "coverLetter.updatedAt": new Date() })
+  await report.save()
+  res.json({ message: "Saved.", data: report.coverLetter })
+}
+
+/** POST /api/interview/resume/pdf/:interviewId: cached after the first build. */
+async function downloadResumePdf(req, res) {
+  const report = await findReport(req, "resume jobDescription selfDescription +generatedResumePdf")
+  if (!report.resume?.trim()) throw new HttpError(422, "This report has no resume to write from.")
+
+  let pdf = report.generatedResumePdf ? Buffer.from(report.generatedResumePdf) : null
+  if (!pdf?.length) {
+    pdf = await generatePdfFromHtml(await ai.generateResumeHtml(report))
+    report.generatedResumePdf = pdf
+    await report.save()
   }
 
-  let generationStarted = false
-  try {
-    const report = await interviewReportModel.findOne({
-      _id: interviewReportId,
-      user: req.user.id
-    }).select("resume jobDescription selfDescription +generatedResumePdf")
-
-    if (!report) {
-      return res.status(404).json({ message: "Interview report not found." })
-    }
-    if (!report.resume?.trim() || !report.jobDescription?.trim() || !report.selfDescription?.trim()) {
-      return res.status(422).json({ message: "This report does not contain all source information needed to build a resume." })
-    }
-
-    let pdfBuffer = report.generatedResumePdf
-      ? Buffer.from(report.generatedResumePdf)
-      : null
-
-    if (!pdfBuffer?.length) {
-      generationStarted = true
-      const resumeHtml = await generateInterviewReport.generateResumePdf(
-        report.resume,
-        report.jobDescription,
-        report.selfDescription
-      )
-      pdfBuffer = await generatePdfFromHtml(resumeHtml)
-      report.generatedResumePdf = pdfBuffer
-      await report.save()
-    }
-
-    res.set({
-      "Content-Type": "application/pdf",
-      "Content-Disposition": 'attachment; filename="resume.pdf"',
-      "Content-Length": pdfBuffer.length
-    })
-    return res.status(200).send(pdfBuffer)
-  } catch (error) {
-    console.error("ATS resume generation failed:", error.message)
-    return res.status(generationStarted ? 502 : 500).json({
-      message: generationStarted
-        ? "Unable to generate the ATS resume right now. Please try again."
-        : "Unable to retrieve the interview report. Please try again."
-    })
-  }
+  res.set({
+    "Content-Type": "application/pdf",
+    "Content-Disposition": 'attachment; filename="resume.pdf"',
+    "Content-Length": pdf.length
+  })
+  res.send(pdf)
 }
 
 module.exports = {
-  generateInterviewReportController,
-  getInterviewReportByIdController,
-  getAllInterviewReportsController,
-  generateResumePdfController
+  listReportSummaries,
+  createReport,
+  listReports,
+  getReport,
+  updateReport,
+  deleteReport,
+  updateQuestion,
+  updateTask,
+  addQuestions,
+  createCoverLetter,
+  saveCoverLetter,
+  downloadResumePdf
 }

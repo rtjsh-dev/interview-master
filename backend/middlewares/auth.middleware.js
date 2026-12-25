@@ -3,35 +3,21 @@ const tokenBlacklistModel = require("../models/blacklist.model")
 
 async function authUser(req, res, next) {
   const token = req.cookies.token
+  if (!token) return res.status(401).json({ message: "Please sign in to continue." })
 
-  if (!token) {
-    return res.status(401).json({
-      message: "Token not provided."
-    })
-  }
-
-  const isTokenBlacklisted = await tokenBlacklistModel.findOne(
-    {
-      token
-    }
-  )
-
-  if(isTokenBlacklisted){
-    return res.status(401).json({
-      message: "Token is invalid."
-    })
-  }
+  let decoded
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    decoded = jwt.verify(token, process.env.JWT_SECRET)
+  } catch {
+    return res.status(401).json({ message: "Your session has expired. Please sign in again." })
+  }
 
-    req.user = decoded
-    next()
+  if (await tokenBlacklistModel.exists({ token })) {
+    return res.status(401).json({ message: "Your session has ended. Please sign in again." })
   }
-  catch (err) {
-    return res.status(401).json(({
-      message: "Invalid token"
-    }))
-  }
+
+  req.user = decoded
+  next()
 }
 
-module.exports = {authUser}
+module.exports = { authUser }

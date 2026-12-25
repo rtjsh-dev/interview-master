@@ -1,5 +1,6 @@
 const puppeteer = require("puppeteer")
 const sanitizeHtml = require("sanitize-html")
+const HttpError = require("../utils/http-error.js")
 
 const ALLOWED_RESUME_TAGS = [
   "h1", "h2", "h3", "h4", "p", "div", "section", "span",
@@ -74,7 +75,7 @@ async function generatePdfFromHtml(htmlContent) {
     return Buffer.from(pdfBytes)
   } catch (error) {
     console.error("Resume PDF rendering failed:", error.message)
-    throw new Error("Unable to generate the resume PDF. Please try again later.")
+    throw new HttpError(502, "We couldn't build the resume PDF. Please try again later.")
   } finally {
     if (browser) await browser.close().catch((error) => {
       console.error("Failed to close Puppeteer browser:", error.message)

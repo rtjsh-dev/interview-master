@@ -21,7 +21,14 @@ const userSchema = new mongoose.Schema({
     sparse: true
   },
   name: String,
-  avatar: String
+  avatar: String,
+  // Reused to prefill new reports, so people don't upload the same resume each time.
+  about: { type: String, default: "" },
+  savedResume: {
+    name: String,
+    text: String,
+    savedAt: Date
+  }
 })
 
 const userModel = mongoose.model("user", userSchema)

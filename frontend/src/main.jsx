@@ -1,10 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { GoogleOAuthProvider } from '@react-oauth/google'
+import '@fontsource-variable/sofia-sans/index.css'
 import App from './App.jsx'
-import "./style.scss"
+import './styles/index.scss'
 
-createRoot(document.getElementById('root')).render(
-  <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-    <App />
-  </GoogleOAuthProvider>,
-)
+createRoot(document.getElementById('root')).render(<App />)

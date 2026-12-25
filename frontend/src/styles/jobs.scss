@@ -1,0 +1,53 @@
+.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; input { flex: 1 1 240px; max-width: 420px; width: auto; } }
+
+.job-rows { border-top: 1px solid var(--edge); }
+.job-rows li { border-bottom: 1px solid var(--line); }
+.job-rows a {
+  display: grid;
+  gap: 14px 32px;
+  align-items: center;
+  padding: 20px 0;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--quick);
+  &:hover .job-name strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .12em; }
+}
+.job-rows a > span { min-width: 0; > span:last-child { display: block; color: var(--ink-soft); } }
+.job-name strong { display: block; font: 500 1.1875rem/1.15 var(--text); overflow-wrap: anywhere; }
+.job-pile .strip { display: flex; flex-wrap: wrap; margin-bottom: 6px; }
+// Pointing at a job runs a thumb along its pile
+@media (hover: hover) { .job-rows a:is(:hover, :focus-visible) .slip { animation: riffle 360ms calc(var(--at) * 18ms) ease-in-out; } }
+@keyframes riffle { 40% { transform: translateY(-5px); } }
+.job-stage strong { display: block; }
+.job-match strong { display: block; font: 500 1.1875rem/1.15 var(--text); }
+@media (min-width: 900px) { .job-rows a { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.5fr) minmax(0, 1.2fr) 72px; } }
+@media (max-width: 899px) {
+  .job-rows a { grid-template-columns: 1fr auto; }
+  .job-name { order: 0; }
+  .job-match { order: 1; text-align: right; align-self: start; }
+  .job-pile { order: 2; }
+  .job-stage { order: 3; text-align: right; }
+}
+
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(228px, 1fr); gap: 12px; margin: 0 calc(-1 * clamp(20px, 4vw, 64px)); padding: 4px clamp(20px, 4vw, 64px) 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: clamp(20px, 4vw, 64px); }
+.board section { min-height: 420px; padding: 16px 12px; border-radius: 18px; background: var(--well); scroll-snap-align: start; transition: box-shadow var(--quick); }
+.board section.is-over { box-shadow: inset 0 0 0 2px var(--accent); }
+.board h2 { display: flex; justify-content: space-between; padding: 0 6px 14px; font: 500 1.125rem/1.15 var(--text); span { color: var(--ink-soft); } }
+.board ul { display: grid; gap: 10px; }
+.ticket {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: grab;
+  transition: transform var(--settle), box-shadow var(--quick);
+  &:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--line), 0 10px 22px rgb(10 14 18 / .12); }
+  > a { color: var(--ink); font: 500 1.125rem/1.15 var(--text); text-decoration: none; overflow-wrap: anywhere; &:hover { text-decoration: underline; } }
+  > p { color: var(--ink-soft); font-size: 1rem; line-height: 1.35; }
+  .strip { flex-wrap: wrap; margin: 6px 0; .slip { height: 16px; width: 6px; } }
+  select { width: 100%; min-height: 44px; padding-block: 8px; font-size: 1rem; }
+  &:active { cursor: grabbing; }
+  &.is-dragged { opacity: .4; }
+}

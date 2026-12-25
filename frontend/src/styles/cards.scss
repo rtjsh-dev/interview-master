@@ -1,0 +1,182 @@
+// A question, on a card with a tab. Technical tabs sit at the left edge and behavioral ones further
+// along, the way dividers are staggered in a card file. Nothing else in the app is a card.
+
+$tab: 38px;
+$fillet: 14px;
+
+.qcard { position: relative; isolation: isolate; margin-top: $tab; --tab-at: 0px; transition: transform 260ms ease-out; }
+.qcard.is-behavioral { --tab-at: 132px; }
+
+.qcard-face {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  padding: clamp(22px, 5cqi, 36px);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+  // An outline that follows the tab as well as the card
+  filter: drop-shadow(1px 0 0 var(--line)) drop-shadow(-1px 0 0 var(--line)) drop-shadow(0 1px 0 var(--line)) drop-shadow(0 -1px 0 var(--line));
+}
+.qcard.is-technical .qcard-face { border-top-left-radius: 0; }
+
+.qcard-tab {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: var(--tab-at);
+  display: flex;
+  align-items: center;
+  height: $tab;
+  padding: 4px 18px 0;
+  border-radius: 13px 13px 0 0;
+  background: var(--card);
+  color: var(--cyan-text);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &::before, &::after { content: ''; position: absolute; bottom: 0; width: $fillet; height: $fillet; }
+  &::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent #{$fillet - .5px}, var(--card) $fillet); }
+}
+.qcard.is-behavioral .qcard-tab::before { right: 100%; background: radial-gradient(circle at 0 0, transparent #{$fillet - .5px}, var(--card) $fillet); }
+
+.qcard-question {
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  &.is-xl { font-size: clamp(1.625rem, 7cqi, 2.5rem); }
+  &.is-l { font-size: clamp(1.5rem, 6cqi, 2.125rem); }
+  &.is-m { font-size: clamp(1.375rem, 5.2cqi, 1.75rem); }
+  &.is-s { font-size: clamp(1.25rem, 4.6cqi, 1.5rem); }
+}
+
+.qcard dl { display: grid; gap: 18px; }
+.qcard dt { font-weight: 600; }
+.qcard dd { max-width: 40em; }
+
+.qcard-under {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--radius-card);
+  background: var(--shade);
+  &::before {
+    content: '';
+    position: absolute;
+    bottom: calc(100% - 20px);
+    width: 112px;
+    height: $tab + 18px;
+    border-radius: 13px 13px 0 0;
+    background: var(--shade);
+  }
+  &.is-under-1 { --shade: var(--card-shade); transform: translate(6px, 13px) rotate(1.1deg); &::before { right: 34px; } }
+  &.is-under-2 { --shade: var(--card-shade-2); z-index: -2; transform: translate(-5px, 24px) rotate(-1.3deg); &::before { right: 168px; } }
+}
+
+// Anything that holds a card sizes the question from its own width
+.hero-deck, .next-card, .questions-open, .round, .auth > aside, .alone { container-type: inline-size; }
+
+// Cards are dealt onto a page when it opens
+.next-card .qcard, .questions-open .qcard { animation: next-up 380ms cubic-bezier(.2, .8, .2, 1); }
+.auth > aside .qcard, .alone .qcard { animation: dealt 620ms cubic-bezier(.2, .9, .25, 1.08); }
+@keyframes dealt { from { opacity: 0; transform: translate(60px, -90px) rotate(9deg); } }
+
+// The top of the pile
+
+.deck { position: relative; }
+.deck-top { position: relative; z-index: 1; }
+.deck-top.can-drag { cursor: grab; touch-action: pan-y; user-select: none; transition: transform var(--settle); }
+.deck-top.is-held { cursor: grabbing; transition: none; }
+.deck-top.is-next > .qcard { animation: next-up 280ms cubic-bezier(.2, .8, .2, 1); }
+.deck-gone {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  pointer-events: none;
+  animation: gone 420ms cubic-bezier(.4, 0, .8, .5) forwards;
+  &.is-to-1 { --x: -70%; --y: 8%; --turn: -16deg; }
+  &.is-to-2 { --x: 0%; --y: -60%; --turn: 3deg; }
+  &.is-to-3 { --x: 70%; --y: 8%; --turn: 16deg; }
+}
+.deck-lean {
+  position: absolute;
+  z-index: 2;
+  bottom: 18px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font: 500 1.125rem/1.15 var(--text);
+  color: #0f172a;
+  &.is-to-1 { right: 24px; background: var(--fill-1); }
+  &.is-to-3 { left: 24px; background: var(--fill-3); }
+  animation: stamp 160ms cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes stamp { from { opacity: 0; transform: scale(1.25); } }
+// Two cards of the same stock overlap here, so the moving one needs its own edge
+.deck-gone .qcard-face, .deck-top.is-held .qcard-face { box-shadow: 0 14px 34px rgb(10 14 18 / .18); }
+@media (prefers-reduced-motion: reduce) { .deck-gone { visibility: hidden; } }
+@keyframes gone {
+  from { transform: translateX(var(--from)) rotate(var(--tilt)); }
+  70% { opacity: 1; }
+  to { transform: translate(var(--x), var(--y)) rotate(var(--turn)); opacity: 0; visibility: hidden; }
+}
+@keyframes next-up { from { transform: translateY(12px) rotate(.8deg) scale(.985); } }
+
+.sort { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sort button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-weight: 600;
+  line-height: 1.15;
+  transition: box-shadow var(--quick), transform var(--quick);
+  @for $i from 1 through 3 { &.sort-#{$i}:hover { box-shadow: inset 0 0 0 2px var(--level-#{$i}); } }
+  &:active { transform: translateY(2px); }
+}
+
+// Piles: one slip per question
+
+.slip { display: block; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--edge); }
+@for $i from 1 through 3 { .slip-#{$i} { background: var(--fill-#{$i}); box-shadow: inset 0 0 0 1.5px var(--level-#{$i}); } }
+
+// Slips land from the bottom of the pile up
+.pile .slip { animation: land 300ms calc(var(--at) * 28ms) cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes land { from { opacity: 0; transform: translateY(-28px) rotate(-2deg); } }
+// and one joins the strip as its card is sorted
+:is(.hero-strip, .round-progress) .slip:not(.slip-0) { animation: join 300ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes join { from { opacity: 0; transform: translateY(-14px); } }
+
+.pile { display: grid; gap: 3px; max-width: 480px; }
+.pile li { display: grid; grid-template-columns: minmax(96px, 1fr) auto; gap: 18px; align-items: center; min-height: 27px; }
+.pile-slips { display: grid; gap: 3px; padding: 0 7px; }
+.pile .slip { height: 11px; }
+.pile .slip:nth-child(3n + 1) { transform: translateX(-5px); }
+.pile .slip:nth-child(3n) { transform: translateX(6px); }
+.pile .slip:nth-child(5n + 2) { transform: translateX(2px) rotate(.6deg); }
+.pile-label { display: flex; align-items: center; gap: 8px; min-width: 9.5em; line-height: 1.2; }
+
+.strip { display: inline-flex; gap: 2px; .slip { width: 7px; height: 24px; border-radius: 2px; } }
+
+.level { flex: none; align-self: center; color: var(--ink-soft); }
+@for $i from 1 through 3 { .level.is-level-#{$i} { color: var(--level-#{$i}); } }
+// On a filled button the shape is enough
+:is(input:checked + span, .mock-ask [aria-current]) > .level[class] { color: inherit; }
+
+// Each face does what it says
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sort button:is(:hover, :focus-visible) {
+    .is-level-1 { animation: shaky 420ms ease-in-out; }
+    .is-level-2 { animation: nod 420ms ease-in-out; }
+    .is-level-3 { animation: hop 420ms ease-out; }
+  }
+}
+@keyframes shaky { 20%, 60% { transform: rotate(-14deg); } 40%, 80% { transform: rotate(14deg); } }
+@keyframes nod { 50% { transform: translateY(3px); } }
+@keyframes hop { 40% { transform: translateY(-5px) scale(1.12); } }

@@ -1,0 +1,66 @@
+import { useRef, useState } from 'react'
+import { CONFIDENCE } from '../lib/format.js'
+
+const THROW = 110
+// A quick flick counts before that distance. In pixels per millisecond.
+const FLICK = .55
+const LEAN = 40
+
+/**
+ * The top of a pile of cards. Dragging the card left marks it shaky, and right marks it ready. The same
+ * choices are always available as buttons, so dragging is never the only way.
+ *
+ * `last` is the card that was just sorted, as `{ card, level, from }`. It's shown leaving.
+ */
+export default function Deck({ card, last, turn, onSort, canDrag = true, children }) {
+  const [offset, setOffset] = useState(null)
+  const start = useRef(0)
+  const pace = useRef({ x: 0, time: 0, speed: 0 })
+  const leaning = offset === null || Math.abs(offset) < LEAN ? 0 : offset < 0 ? 1 : 3
+
+  const onPointerDown = (event) => {
+    if (!canDrag || event.button !== 0 || event.target.closest('button, a, summary')) return
+    start.current = event.clientX
+    pace.current = { x: event.clientX, time: event.timeStamp, speed: 0 }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setOffset(0)
+  }
+
+  const onPointerMove = (event) => {
+    if (offset === null) return
+    const { x, time } = pace.current
+    if (event.timeStamp > time) pace.current = { x: event.clientX, time: event.timeStamp, speed: (event.clientX - x) / (event.timeStamp - time) }
+    setOffset(event.clientX - start.current)
+  }
+
+  const onPointerUp = (event) => {
+    if (offset === null) return
+    const { time, speed } = pace.current
+    // Still moving, and the same way it's leaning
+    const flicked = leaning > 0 && event.timeStamp - time < 80 && speed * Math.sign(offset) > FLICK
+    if (flicked || Math.abs(offset) >= THROW) onSort(offset < 0 ? 1 : 3, offset)
+    setOffset(null)
+  }
+
+  return (
+    <div className="deck">
+      {last && (
+        <div key={`gone-${turn}`} className={`deck-gone is-to-${last.level}`} style={{ '--from': `${last.from}px`, '--tilt': `${last.from / 28}deg` }} aria-hidden="true" inert>
+          {children(last.card, true)}
+        </div>
+      )}
+      <div
+        key={`top-${turn}`}
+        className={`deck-top${offset === null ? '' : ' is-held'}${canDrag ? ' can-drag' : ''}${turn ? ' is-next' : ''}`}
+        style={offset ? { transform: `translateX(${offset}px) rotate(${offset / 28}deg)` } : undefined}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => setOffset(null)}
+      >
+        {children(card, false)}
+        {leaning > 0 && <span className={`deck-lean is-to-${leaning}`} aria-hidden="true">{CONFIDENCE[leaning]}</span>}
+      </div>
+    </div>
+  )
+}
