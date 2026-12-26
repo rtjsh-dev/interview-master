@@ -1,6 +1,10 @@
 # Interview Master
 
-Interview Master helps you practice for a specific job. Paste a job post and add your resume, and it writes the questions you're likely to face, plays the interviewer, scores your answers and plans the days you have left.
+Interview Master helps you practice for a specific job. Paste a job post and add your resume, and it writes the questions you're likely to face, plays the interviewer, scores your answers and plans the days you have left. It's free to use.
+
+**Try it: [interviewmaster.trajesh.com.np](https://interviewmaster.trajesh.com.np)**
+
+![Interview Master: a question card asking "Tell me about yourself."](frontend/public/og.png)
 
 ## Features
 
@@ -8,7 +12,7 @@ Interview Master helps you practice for a specific job. Paste a job post and add
 - **Reports:** match score, strengths, skill gaps with next steps, technical and behavioral questions, and a preparation plan sized to your interview date.
 - **Question practice:** rate your confidence, bookmark, take notes, filter, and ask for more questions on a topic.
 - **Flashcards:** drag cards left or right, tap a button or use the keyboard, starting with the questions you know least.
-- **Mock interviews:** type or speak each answer and get a score, your own words marked up (keep, vague, cut) and a stronger version. Scores feed back into your question confidence.
+- **Mock interviews:** have each question read to you, type or speak your answer, and get a score, your own words marked up (keep, vague, cut) and a stronger version. Scores feed back into your question confidence.
 - **Documents:** a tailored, ATS-friendly resume PDF and an editable cover letter in three tones.
 - **Jobs:** see every job as a list or on a drag-and-drop board from saved to offer.
 - **Today:** the question to practice next, tasks from your plan, practice streak, 12-week activity and mock score trend.
@@ -34,8 +38,8 @@ Spoken answers are recorded in the browser and written down by Gemini, so they w
 ### 1. Clone the repository
 
 ```bash
-git clone <your-repository-url>
-cd <repository-directory>
+git clone https://github.com/rtjsh-dev/interview-master.git
+cd interview-master
 ```
 
 ### 2. Configure the backend
@@ -53,14 +57,26 @@ Edit `backend/.env` and set your values:
 | `GOOGLE_GENAI_API_KEY` | Yes | Google AI Studio API key used for Gemini requests. |
 | `GOOGLE_CLIENT_ID` | Yes for Google sign-in | Google OAuth Web client ID. Must match the frontend client ID. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | In production | Mail server that sends the sign-in codes, and its login. |
-| `SMTP_PORT` | No | Defaults to `587`. Use `465` for a server that expects TLS from the start. |
+| `SMTP_PORT` | In production | Set to `2525`, the port used with Brevo. |
 | `MAIL_FROM` | In production | Sender, such as `"Interview Master <you@example.com>"`. The mail server must allow this address. |
 | `FRONTEND_URL` | In production | Address of the deployed frontend. Requests from other sites are refused, except from localhost outside production. |
 | `PORT` | No | API port. Defaults to `3000`. |
 | `NODE_ENV` | No | Set to `production` in production to enable secure, cross-site auth cookies. |
 | `PUPPETEER_NO_SANDBOX` | No | Set to `true` only if your Linux hosting environment requires Chromium's no-sandbox flags. |
 
-For Gmail, use `smtp.gmail.com`, your address, and an [app password](https://support.google.com/accounts/answer/185833), not your normal password. Render's free plan blocks ports 25, 465 and 587, so use a provider that accepts another port there, such as Brevo (`smtp-relay.brevo.com`) on `2525`.
+#### Mail settings
+
+All the `SMTP_` values must come from the same provider. A Brevo key doesn't work with Gmail's server, or the other way around.
+
+| | Gmail (local development) | Brevo (for Render's free plan) |
+| --- | --- | --- |
+| `SMTP_HOST` | `smtp.gmail.com` | `smtp-relay.brevo.com` |
+| `SMTP_PORT` | `587` | `2525` |
+| `SMTP_USER` | Your Gmail address | The login shown under SMTP & API |
+| `SMTP_PASS` | An [app password](https://support.google.com/accounts/answer/185833), not your normal password | An SMTP key, not an API key |
+| `MAIL_FROM` | Your Gmail address | A sender you verified in Brevo |
+
+Render's free plan blocks ports 25, 465 and 587, so Gmail doesn't work there.
 
 Never commit `.env` files or real API keys, OAuth secrets, database credentials, or JWT secrets.
 
@@ -70,7 +86,7 @@ Never commit `.env` files or real API keys, OAuth secrets, database credentials,
 cp frontend/.env.example frontend/.env.local
 ```
 
-Set `VITE_GOOGLE_CLIENT_ID` to the same Google OAuth Web client ID used by the backend. Set `VITE_API_URL` to the API's address if it isn't `http://localhost:3000`. Vite exposes `VITE_` variables to the browser, so only use the public OAuth client ID here—never put private secrets in frontend environment variables.
+Set `VITE_GOOGLE_CLIENT_ID` to the same Google OAuth Web client ID used by the backend. For local development, remove `VITE_API_URL` and the app uses `http://localhost:3000`. Otherwise set it to the API's address. Vite exposes `VITE_` variables to the browser, so only use the public OAuth client ID here—never put private secrets in frontend environment variables.
 
 In Google Cloud Console, configure the OAuth consent screen and add both `http://localhost` and `http://localhost:5173` as authorized JavaScript origins for local development. Google refuses the sign-in button on any address that isn't listed.
 
@@ -164,11 +180,28 @@ Run these from their respective package directories:
 - `npm start` — start it without Nodemon.
 - `npm test` — run the tests. The ones that need a database only run with `TEST_MONGO_URI`, a database name with `test` in it. They create their own databases from that name and delete them afterwards.
 
-## Production notes
+## Deployment
 
-Set `NODE_ENV=production` and `FRONTEND_URL` on the backend, and `VITE_API_URL` when building the frontend. Serve both over HTTPS, because production cookies are `Secure` and `SameSite=None`, and add your frontend's address to the OAuth client's authorized origins. Puppeteer needs Chromium's system libraries and enough memory, so test a resume download on the real host.
+The live site runs its frontend on Vercel and its backend on Render. Both need HTTPS, because production cookies are `Secure` and `SameSite=None`.
 
-Set `SITE_URL` when building the frontend if its address isn't `https://interviewmaster.trajesh.com.np`. Search engines and link previews are given this address. `frontend/vercel.json` sends each path to its page and answers unknown ones with a 404, so a new top-level route needs a line there. Titles and descriptions are in `frontend/src/lib/site.js`.
+1. **Backend:** set `NODE_ENV=production`, `FRONTEND_URL` and the other required variables from the table above. Without the database, session, Gemini or mail settings the server doesn't start, and its log names what's missing.
+2. **Frontend:** use `frontend/` as the project folder. Set `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID`, and set `SITE_URL` if the address isn't `https://interviewmaster.trajesh.com.np`. Search engines and link previews are given this address. All three are read during the build, so redeploy after changing them.
+3. **Google sign-in:** add the frontend's address to the OAuth client's authorized JavaScript origins.
+4. **Check it:** `/api/health` on the backend should answer `{"status":"ok"}`. Then sign up with an email address, and download a tailored resume, because Puppeteer needs Chromium's system libraries and enough memory.
+
+When the site moves to a new address, update `FRONTEND_URL`, `SITE_URL` and the Google origins together.
+
+`frontend/vercel.json` sends each path to its page and answers unknown ones with a 404, so a new top-level route needs a line there. Page titles and descriptions are in `frontend/src/lib/site.js`.
+
+### If sign-up codes don't arrive
+
+If sign-up answers "We can't send emails right now", look in the backend's log for the line starting `A code could not be emailed:`.
+
+| Log message | Likely cause |
+| --- | --- |
+| Connection timeout | Wrong `SMTP_HOST` or `SMTP_PORT`, or the host blocks that port. |
+| Invalid login, or 535 | Wrong `SMTP_USER` or `SMTP_PASS`. |
+| 525 | Brevo doesn't know the server's IP address. Allow it under Settings, Security, Authorized IPs. |
 
 ## Repository layout
 
@@ -178,14 +211,15 @@ backend/
   middlewares/     Authentication, validation, uploads, rate limits, errors
   models/          Mongoose models
   routes/          Routes and request schemas
-  services/        Gemini calls, prompts, resume reading and PDF rendering
+  services/        Gemini calls, prompts, sign-in codes, email, resumes and PDF rendering
   src/             Express app and database connection
   test/            Tests
   utils/           Shared helpers
+frontend/public/   Icons and the link preview image
 frontend/scripts/  Finishes the build: page HTML, robots.txt, sitemap.xml
 frontend/src/
   auth/            Session state and the signed-in guard
-  lib/             API client, data loading, formatting, theme, motion, voice input
+  lib/             API client, data loading, formatting, theme, motion, voice input, reading aloud
   pages/           One file or folder per page
   styles/          Color and type tokens, then Sass by area
   ui/              Question cards, the deck, piles, forms, dialogs, toasts
@@ -193,4 +227,4 @@ frontend/src/
 
 ## License
 
-Made by Rajesh Thapa
+Made by [Rajesh Thapa](https://github.com/rtjsh-dev)
