@@ -4,7 +4,6 @@ import { interviewCountdown, STATUSES } from '../../lib/format.js'
 import { useShuffle } from '../../lib/motion.js'
 import { Strip } from '../../ui/piles.jsx'
 
-/** Jobs by stage. Drag one across, or change its stage from the menu on it. */
 export default function Board({ jobs, onMove }) {
   const [dragged, setDragged] = useState(null)
   const [over, setOver] = useState(null)
@@ -19,7 +18,7 @@ export default function Board({ jobs, onMove }) {
             key={id}
             className={over === id ? 'is-over' : ''}
             aria-label={label}
-            // Without this, a drop just as the pointer crosses a ticket's edge is refused
+            // Without this, dropping near the edge of a card gets rejected
             onDragEnter={(event) => event.preventDefault()}
             onDragOver={(event) => {
               event.preventDefault()
@@ -31,7 +30,7 @@ export default function Board({ jobs, onMove }) {
               event.preventDefault()
               setOver(null)
               if (!dragged || dragged.status === id) return
-              // It was carried here by hand, so it doesn't make the trip again
+              // Already dragged here, so skip the animation
               forget(dragged._id)
               onMove(dragged, id)
             }}
@@ -45,7 +44,7 @@ export default function Board({ jobs, onMove }) {
                   className={`ticket${dragged?._id === job._id ? ' is-dragged' : ''}`}
                   draggable
                   onDragStart={(event) => {
-                    // Some browsers only start a drag that carries data
+                    // Some browsers won't start a drag without data
                     event.dataTransfer.setData('text/plain', job.title)
                     event.dataTransfer.effectAllowed = 'move'
                     setDragged(job)

@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 import { formatDate } from '../../lib/format.js'
 import { ChartTable } from '../../ui/basics.jsx'
 
-/** Finished mock interviews, oldest to newest, scored out of 100. Each point opens its session. */
 export default function MockTrend({ mocks }) {
   if (!mocks.length) return <p className="lead">Finish a mock interview and its score shows up here. <Link to="/app/mock">Start one</Link></p>
 

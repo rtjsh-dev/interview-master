@@ -3,7 +3,7 @@ import { useToast } from '../ui/toast.js'
 import api, { errorMessage } from './api.js'
 import { useFetch } from './useFetch.js'
 
-/** One report, with savers that update the page at once and reload it if the save fails. */
+// Updates the page first and reloads the report if saving fails
 export function useReport(reportId) {
   const path = `/interview/report/${reportId}`
   const { data: report, setData, reload, ...state } = useFetch(path)

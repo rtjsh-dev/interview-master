@@ -8,6 +8,6 @@ import './styles/index.scss'
 const root = document.getElementById('root')
 const app = <App router={createBrowserRouter(routes)} />
 
-// The built home page arrives already written, so React only has to take it over. Every other page starts empty.
+// The home page is prerendered, the other pages aren't
 if (root.hasChildNodes() && window.location.pathname === '/') hydrateRoot(root, app)
 else createRoot(root).render(app)

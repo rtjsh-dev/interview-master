@@ -3,7 +3,7 @@ const HttpError = require("../utils/http-error.js")
 
 const uploadOne = ({ field, maxMegabytes, accepts, refusal }) => multer({
   storage: multer.memoryStorage(),
-  // Browsers send file names as UTF-8, and not every name is in English
+  // File names are UTF-8 and can be in any language
   defParamCharset: "utf8",
   limits: {
     fileSize: maxMegabytes * 1024 * 1024,
@@ -22,7 +22,7 @@ const uploadResume = uploadOne({
   refusal: "Please upload your resume as a PDF."
 })
 
-// What browsers record: WebM in Chrome, Edge and Brave, Ogg or WebM in Firefox, MP4 in Safari
+// WebM: Chrome, Edge, Brave. Ogg or WebM: Firefox. MP4: Safari.
 const uploadRecording = uploadOne({
   field: "audio",
   maxMegabytes: 10,

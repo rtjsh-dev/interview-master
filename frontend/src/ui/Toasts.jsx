@@ -2,12 +2,12 @@ import { useCallback, useRef, useState } from 'react'
 import { Check, TriangleAlert, X } from 'lucide-react'
 import { ToastContext } from './toast.js'
 
-/** `toast(message, kind, action)`. An action is `{ label, onSelect }`, for example Undo. */
+// action: { label, onSelect }, e.g. Undo
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const nextId = useRef(0)
 
-  // It slides away first, and is removed when that ends
+  // Slide out first, then remove
   const dismiss = useCallback((id) => {
     setToasts((current) => current.map((item) => item.id === id ? { ...item, leaving: true } : item))
   }, [])
@@ -16,7 +16,7 @@ export function ToastProvider({ children }) {
   const toast = useCallback((message, kind = 'success', action) => {
     const id = nextId.current++
     setToasts((current) => [...current.slice(-2), { id, message, kind, action }])
-    // Errors stay until they're dismissed. An action needs time to be reached.
+    // Errors stay until closed, and actions need time to click
     if (kind !== 'error') setTimeout(() => dismiss(id), action ? 8000 : 4000)
   }, [dismiss])
 

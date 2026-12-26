@@ -1,6 +1,5 @@
 const HttpError = require("../utils/http-error.js")
 
-/** Parses req.body with a Zod schema, so handlers only ever see the declared shape. */
 const validateBody = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body ?? {})
   if (!result.success) {

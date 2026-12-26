@@ -1,4 +1,3 @@
-/** The interviewer's marks on an answer. */
 export const MARKS = { cut: 'Cut', vague: 'Vague', strong: 'Keep' }
 
 function sentences(text) {
@@ -6,12 +5,8 @@ function sentences(text) {
   return [...new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text)]
 }
 
-/**
- * Splits an answer into sentences, each with its highlighted parts and the notes that go beside it.
- * `order` counts the marks from the top, so they can be drawn one after another.
- * `starts` is true for the part a mark begins with, since a mark can run on into the next sentence.
- * A mark whose quote isn't in the text is left out.
- */
+// Splits the answer into sentences with their highlights and notes.
+// A mark can run into the next sentence, so starts is only true where it begins.
 export function markUp(text, marks) {
   const found = marks
     .map((mark) => ({ ...mark, start: text.indexOf(mark.quote), end: text.indexOf(mark.quote) + mark.quote.length }))

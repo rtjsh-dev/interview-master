@@ -2,7 +2,6 @@ import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from
 import { Eye, EyeOff } from 'lucide-react'
 import { useGlide } from '../lib/motion.js'
 
-/** A labelled control. Its hint and error are read out with it. */
 export function Field({ label, hint, error, children, id }) {
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
   const props = { id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined }
@@ -28,7 +27,6 @@ export function PasswordInput(props) {
   )
 }
 
-/** What stopped a form from going through, with a link to each field. Takes focus when it appears. */
 export function ErrorSummary({ errors }) {
   const ref = useRef(null)
   const entries = Object.entries(errors)
@@ -55,7 +53,6 @@ export function ErrorSummary({ errors }) {
   )
 }
 
-/** One choice out of a few, all in view. */
 export function Choice({ label, options, value, onChange, showLabel }) {
   const name = useId()
   const box = useGlide('input:checked + span', value)

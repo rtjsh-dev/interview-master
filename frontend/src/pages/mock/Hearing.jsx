@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { calm } from '../../lib/motion.js'
 
-// Where each bar listens, as a share of the way up from the lowest sounds. A voice sits near the bottom.
+// Where each bar listens in the frequency range (0 to 1). Voices are near the low end.
 const BANDS = [.02, .04, .07, .11, .16]
 const QUIET = .12
 
-/** Bars that follow the microphone, so it's plain that it can hear you. */
 export default function Hearing({ stream }) {
   const bars = useRef(null)
 

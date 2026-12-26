@@ -17,7 +17,7 @@ const VIEWS = [
 
 const SORTS = {
   newest: { label: 'Newest first', compare: (a, b) => b.createdAt.localeCompare(a.createdAt) },
-  // Jobs without a date sort after every real date
+  // Jobs without a date go last
   interview: { label: 'Interview date', compare: (a, b) => (a.interviewDate || '9999').localeCompare(b.interviewDate || '9999') },
   match: { label: 'Best match', compare: (a, b) => b.matchScore - a.matchScore }
 }

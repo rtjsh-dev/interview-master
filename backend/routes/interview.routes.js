@@ -19,7 +19,7 @@ const company = z.string().trim().max(120, "Company names can be up to 120 chara
 const interviewDate = z.union([z.literal(""), z.iso.date()], "Please choose a valid interview date.")
 const questionType = z.enum(["technical", "behavioral"], "Unknown question type.")
 const index = z.number().int().min(0).max(100)
-// Multipart form fields arrive as strings
+// Multipart fields are always strings
 const flag = z.string().optional().transform((value) => value === "true")
 
 interviewRouter.post("/", uploadResume, validateBody(z.object({

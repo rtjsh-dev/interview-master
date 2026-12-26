@@ -4,16 +4,15 @@ const HttpError = require("../utils/http-error.js")
 
 const ai = new GoogleGenAI({ apiKey: process.env.GOOGLE_GENAI_API_KEY })
 
-// Tried in order. gemini-3.6-flash is last because it returned 503s most often.
+// Tried in order. gemini-3.6-flash is last because it gave the most 503s.
 const MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
   "gemini-2.5-flash-lite",
   "gemini-3.6-flash"
 ]
-// Google's speech models are only in the beta version of its API
+// The speech models only work on v1beta
 const speechAi = new GoogleGenAI({ apiKey: process.env.GOOGLE_GENAI_API_KEY, httpOptions: { apiVersion: "v1beta" } })
-// The cheaper one first
 const SPEECH_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]
 
 const RETRIES_PER_MODEL = 2
@@ -33,7 +32,7 @@ async function generateWithFallback(request) {
         lastError = error
         const status = error.status ?? error.code
         console.warn(`${model} failed (${status}), attempt ${attempt + 1}`)
-        if (status === 404) break // model retired or unavailable to this key: try the next one
+        if (status === 404) break // model not available, try the next one
         if (![429, 500, 503].includes(status)) throw error
         await sleep(1000 * 2 ** attempt)
       }
@@ -43,10 +42,7 @@ async function generateWithFallback(request) {
   throw lastError
 }
 
-/**
- * Asks Gemini for JSON matching a Zod schema and validates what comes back.
- * Fails rather than returning anything incomplete or made up.
- */
+// Gets JSON from Gemini and checks it against the schema. Throws if it's incomplete.
 async function generateJson({ prompt, schema, normalize = (raw) => raw, label, maxOutputTokens }) {
   const { $schema, ...responseJsonSchema } = z.toJSONSchema(schema)
   const request = {
@@ -80,13 +76,12 @@ async function generateJson({ prompt, schema, normalize = (raw) => raw, label, m
   throw new HttpError(502, "The AI service didn't return a usable result. Please try again in a moment.")
 }
 
-/** Reads a text out loud, word for word. Returns a WAV file. */
 async function generateSpeech(text) {
   for (const model of SPEECH_MODELS) {
     try {
       const { output_audio: audio } = await speechAi.interactions.create({
         model,
-        // Words in angle brackets would be acted out, such as <laugh>
+        // Gemini acts out anything in angle brackets, like <laugh>
         input: text.replace(/[<>]/g, " "),
         response_format: { type: "audio" },
         generation_config: { speech_config: [{ voice: "Kore" }] },

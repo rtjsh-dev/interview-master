@@ -46,11 +46,10 @@ function EditDialog({ report, onSave, onClose }) {
   )
 }
 
-/** Dividers along the top of the folder. */
 function Tabs({ current, onChange }) {
   const nav = useRef(null)
 
-  // On a phone the tabs scroll sideways, and the open one can start out of sight
+  // On mobile the active tab can be off screen
   useEffect(() => {
     nav.current.scrollLeft = nav.current.querySelector('[aria-current]').offsetLeft - 48
   }, [current])
@@ -62,7 +61,6 @@ function Tabs({ current, onChange }) {
   )
 }
 
-/** The open section, which comes in from the side its tab is on. */
 function Section({ tab, ...props }) {
   const [last, setLast] = useState({ tab })
   if (last.tab !== tab) setLast({ tab, from: TABS.indexOf(tab) > TABS.indexOf(last.tab) ? 'right' : 'left' })

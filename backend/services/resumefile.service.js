@@ -4,7 +4,7 @@ const interviewReportModel = require("../models/interviewreport.model.js")
 const userModel = require("../models/user.model.js")
 const HttpError = require("../utils/http-error.js")
 
-/** Keeps an uploaded PDF and returns its id. The same file again gets the id it already has. */
+// Returns the existing id if this file was already uploaded
 async function keepFile(user, data) {
   const hash = createHash("sha256").update(data).digest("hex")
   const { _id } = await resumeFileModel.findOneAndUpdate(
@@ -15,7 +15,6 @@ async function keepFile(user, data) {
   return _id
 }
 
-/** Deletes a file once no report and no saved resume needs it. */
 async function dropUnusedFile(user, file) {
   if (!file) return
   const [report, saved] = await Promise.all([

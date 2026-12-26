@@ -11,7 +11,6 @@ const step = (count) => {
   return count < 10 ? 3 : 4
 }
 
-/** Twelve weeks of practice, one square a day. Darker squares mean more practice. */
 export default function Activity({ activity }) {
   const [hovered, setHovered] = useState(null)
   const counts = new Map(activity.map((item) => [item.day, item.count]))

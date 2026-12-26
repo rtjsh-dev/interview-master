@@ -1,5 +1,3 @@
-// Behind everything on the page, and faint enough to read over
-
 .watermark {
   position: fixed;
   z-index: 0;
@@ -8,7 +6,7 @@
   place-items: center;
   overflow: hidden;
   perspective: 1100px;
-  // Stronger in its spot, where it's small and nothing is read over it
+  // Stronger when parked, since there's no text on top
   opacity: calc(var(--watermark) * (1 + var(--parked, 0)));
   pointer-events: none;
 }
@@ -35,8 +33,7 @@
 .landing .hero > *, .landing > section > *, .foot > *, .shell-top, .shell > main { position: relative; }
 .landing .hero > *, .landing > section > *, .foot > * { z-index: 1; }
 
-// The spot beside the common questions. The mark moves into it, so the one already there only holds the space,
-// except for people who prefer less movement, who see one fade out and the other fade in.
+// Holds the space for the mark. Only visible with reduced motion.
 .faq-mark { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .watermark, .faq-mark { transition: opacity 300ms ease-out !important; }

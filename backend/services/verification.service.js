@@ -6,12 +6,12 @@ const HttpError = require("../utils/http-error.js")
 const CODE_MINUTES = 10
 const MAX_TRIES = 5
 const RESEND_SECONDS = 60
-// Per address, so nobody can use the form to fill someone else's inbox
+// Per email address, so nobody can spam someone's inbox
 const MAX_SENDS_PER_HOUR = 5
 
 const makeCode = () => String(randomInt(1_000_000)).padStart(6, "0")
 
-// Six digits are quick to guess from a plain hash, so the server's secret goes in as well
+// A 6-digit code is easy to guess from a plain hash, so mix in the server secret
 const hashCode = (id, code) => createHmac("sha256", process.env.JWT_SECRET).update(`${id}:${code}`).digest("hex")
 const isSame = (a, b) => timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"))
 
@@ -30,7 +30,7 @@ async function checkSendLimit(email) {
 
 const toResponse = ({ _id, email }, emailed) => ({ id: _id, email, emailed, resendIn: RESEND_SECONDS, minutes: CODE_MINUTES })
 
-/** Emails a code. `details` holds the `user` to confirm, or the `signUp` to carry out. */
+// details has either user (existing account) or signUp (new account)
 async function start(email, details) {
   await checkSendLimit(email)
   const code = makeCode()
@@ -41,21 +41,20 @@ async function start(email, details) {
   try {
     emailed = await mail.sendCode(email, code, CODE_MINUTES)
   } catch (error) {
-    // An email that never left shouldn't count towards the limit
+    // Don't count emails that failed to send
     await pending.deleteOne()
     throw error
   }
   return toResponse(pending, emailed)
 }
 
-/** Emails a new code, which replaces the last one. */
 async function resend(id) {
   const pending = await verificationModel.findById(id)
   if (!pending) throw new HttpError(410, "This has expired. Go back and enter your details again.")
   await checkSendLimit(pending.email)
 
   const code = makeCode()
-  // Checked and changed in one step, so two quick clicks send one email
+  // Check and update in one query so a double click sends one email
   const updated = await verificationModel.findOneAndUpdate(
     { _id: id, lastSentAt: { $lte: new Date(Date.now() - RESEND_SECONDS * 1000) } },
     { $set: { codeHash: hashCode(id, code), codeExpiresAt: codeExpiry(), tries: 0, lastSentAt: new Date() }, $inc: { sends: 1 } }
@@ -64,9 +63,8 @@ async function resend(id) {
   return toResponse(pending, await mail.sendCode(pending.email, code, CODE_MINUTES))
 }
 
-/** Uses up the code and returns what was waiting for it. */
 async function redeem(id, code) {
-  // The try is counted before the code is compared, so many guesses at once still count one by one
+  // Count the attempt before checking, so parallel guesses are counted too
   const pending = await verificationModel.findOneAndUpdate(
     { _id: id, tries: { $lt: MAX_TRIES }, codeExpiresAt: { $gt: new Date() } },
     { $inc: { tries: 1 } },

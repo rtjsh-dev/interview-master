@@ -9,7 +9,7 @@ html {
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; interpolate-size: allow-keywords; }
 
-  // Where the browser can, anything that folds opens and closes at a readable pace
+  // Animate height: auto where the browser supports it
   details::details-content {
     height: 0;
     overflow: clip;
@@ -43,7 +43,7 @@ strong, b { font-weight: 600; }
 p { text-wrap: pretty; overflow-wrap: anywhere; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-// These take focus from code, to move a screen reader there. They aren't controls.
+// Focused from code for screen readers, not controls
 main:focus, .questions-open:focus, .error-summary:focus { outline: none; }
 
 .display-1, .display-2, .display-3 {

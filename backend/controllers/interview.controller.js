@@ -11,7 +11,7 @@ const { localDay, recordActivity } = require("../utils/activity.js")
 const MAX_QUESTIONS_PER_TYPE = 30
 const DEFAULT_PLAN_DAYS = 7
 
-/** The full report, without the resume text or anything else the page doesn't show. */
+// Leaves out the resume text and other fields the page doesn't need
 function toReportResponse(report) {
   const { resume, resumeName, resumeFile, selfDescription, generatedResumePdf, ...data } = report.toObject()
   return { ...data, uploadedResume: resume?.trim() ? { name: resumeName || "" } : null }
@@ -30,7 +30,7 @@ function toReportSummary(report) {
     createdAt: report.createdAt,
     questionCount: questions.length,
     practicedCount: questions.filter((item) => item.confidence > 0).length,
-    // How many questions sit at each confidence level, from 0 (not practiced) to 3 (ready)
+    // Number of questions at each confidence level, 0 (not practiced) to 3 (ready)
     readiness: [0, 1, 2, 3].map((level) => questions.filter((item) => (item.confidence || 0) === level).length),
     readyCount: questions.filter((item) => item.confidence === 3).length,
     taskCount: plan.reduce((sum, day) => sum + (day.tasks?.length || 0), 0),
@@ -60,7 +60,7 @@ async function findReport(req, select = "") {
   return report
 }
 
-/** A plan that ends by the interview: 1 to 14 days, or a week when there is no date. */
+// 1 to 14 days, or a week if there's no interview date
 function planLength(interviewDate, today) {
   if (!interviewDate) return DEFAULT_PLAN_DAYS
   const days = Math.round((Date.parse(interviewDate) - Date.parse(today)) / 86_400_000)
@@ -78,7 +78,6 @@ async function resolveResume(req, user) {
   throw new HttpError(400, "Please add your resume as a PDF or as text.")
 }
 
-/** POST /api/interview */
 async function createReport(req, res) {
   const { title, company, interviewDate, jobDescription, selfDescription, remember } = req.body
   const user = await userModel.findById(req.user.id)
@@ -122,17 +121,14 @@ async function createReport(req, res) {
   res.status(201).json({ message: "Your report is ready.", data: toReportResponse(report) })
 }
 
-/** GET /api/interview/report */
 async function listReports(req, res) {
   res.json({ data: await listReportSummaries(req.user.id) })
 }
 
-/** GET /api/interview/report/:interviewId */
 async function getReport(req, res) {
   res.json({ data: toReportResponse(await findReport(req)) })
 }
 
-/** PATCH /api/interview/report/:interviewId: title, company, status or interview date. */
 async function updateReport(req, res) {
   const report = await findReport(req)
   report.set(req.body)
@@ -140,7 +136,6 @@ async function updateReport(req, res) {
   res.json({ message: "Saved.", data: toReportResponse(report) })
 }
 
-/** DELETE /api/interview/report/:interviewId */
 async function deleteReport(req, res) {
   const report = await findReport(req, "resumeFile")
   await mockSessionModel.deleteMany({ report: report._id, user: req.user.id })
@@ -149,7 +144,6 @@ async function deleteReport(req, res) {
   res.json({ message: "Report deleted." })
 }
 
-/** PATCH /api/interview/report/:interviewId/question: confidence, bookmark or note. */
 async function updateQuestion(req, res) {
   const { type, index, ...changes } = req.body
   const path = `${type}Questions.${index}`
@@ -165,7 +159,6 @@ async function updateQuestion(req, res) {
   res.json({ message: "Saved." })
 }
 
-/** PATCH /api/interview/report/:interviewId/task: tick or untick a plan task. */
 async function updateTask(req, res) {
   const { planIndex, taskIndex, done } = req.body
   const path = `preparationPlan.${planIndex}`
@@ -180,7 +173,6 @@ async function updateTask(req, res) {
   res.json({ message: "Saved." })
 }
 
-/** POST /api/interview/report/:interviewId/questions: add more questions of one type. */
 async function addQuestions(req, res) {
   const { type, topic } = req.body
   const field = `${type}Questions`
@@ -196,7 +188,6 @@ async function addQuestions(req, res) {
   res.status(201).json({ message: `Added ${questions.length} questions.`, data: toReportResponse(report) })
 }
 
-/** POST /api/interview/report/:interviewId/cover-letter */
 async function createCoverLetter(req, res) {
   const report = await findReport(req)
   if (!report.resume?.trim()) throw new HttpError(422, "This report has no resume to write from.")
@@ -207,7 +198,6 @@ async function createCoverLetter(req, res) {
   res.status(201).json({ message: "Your cover letter is ready.", data: report.coverLetter })
 }
 
-/** PUT /api/interview/report/:interviewId/cover-letter: save the candidate's edits. */
 async function saveCoverLetter(req, res) {
   const report = await findReport(req)
   report.set({ "coverLetter.body": req.body.body, "coverLetter.updatedAt": new Date() })
@@ -215,10 +205,9 @@ async function saveCoverLetter(req, res) {
   res.json({ message: "Saved.", data: report.coverLetter })
 }
 
-/** What someone gave us, for them to read again. `isFile` says whether the PDF is there too. */
+// isFile is true when we have the PDF and not just the text
 const toResumeResponse = ({ name, text, file }) => ({ data: { name: name || "", text, isFile: Boolean(file) } })
 
-/** The resume a report was written from. */
 async function findReportResume(req) {
   const report = await findReport(req, "resume resumeName resumeFile")
   if (!report.resume?.trim()) throw new HttpError(404, "This report has no resume.")
@@ -231,15 +220,12 @@ async function findSavedResume(req) {
   return user.savedResume
 }
 
-/** GET /api/interview/report/:interviewId/resume, and /file for the PDF */
 const getReportResume = async (req, res) => { res.json(toResumeResponse(await findReportResume(req))) }
 const getReportResumeFile = async (req, res) => sendFile(res, req.user.id, (await findReportResume(req)).file)
 
-/** GET /api/interview/resume/saved, and /file for the PDF */
 const getSavedResume = async (req, res) => { res.json(toResumeResponse(await findSavedResume(req))) }
 const getSavedResumeFile = async (req, res) => sendFile(res, req.user.id, (await findSavedResume(req)).file)
 
-/** POST /api/interview/resume/pdf/:interviewId: cached after the first build. */
 async function downloadResumePdf(req, res) {
   const report = await findReport(req, "resume jobDescription selfDescription +generatedResumePdf")
   if (!report.resume?.trim()) throw new HttpError(422, "This report has no resume to write from.")

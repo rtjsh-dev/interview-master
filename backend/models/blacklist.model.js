@@ -10,7 +10,7 @@ const blacklistTokenSchema = new mongoose.Schema({
   timestamps: true
 })
 
-// Session tokens live for 7 days, so an entry has no use after that.
+// Tokens expire after 7 days anyway
 blacklistTokenSchema.index({ createdAt: 1 }, { expireAfterSeconds: 8 * 24 * 60 * 60 })
 
 const tokenBlacklistModel = mongoose.model("blacklistToken", blacklistTokenSchema)

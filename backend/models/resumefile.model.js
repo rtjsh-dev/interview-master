@@ -1,6 +1,6 @@
 const mongoose = require("mongoose")
 
-/** An uploaded resume, as it was uploaded. Reports and the saved resume point here, so one upload is stored once. */
+// Shared by reports and the saved resume, so the same upload is stored once
 const resumeFileSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
   hash: { type: String, required: true },

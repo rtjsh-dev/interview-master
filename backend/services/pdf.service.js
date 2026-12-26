@@ -19,7 +19,7 @@ function sanitizeResumeHtml(htmlContent) {
     allowedTags: ALLOWED_RESUME_TAGS,
     allowedAttributes: {},
     disallowedTagsMode: "discard",
-    // Do not allow arbitrary links, embedded media, scripts, stylesheets or remote resources.
+    // No links, media, scripts or remote resources
     allowedSchemes: [],
     allowProtocolRelative: false
   })
@@ -36,7 +36,7 @@ async function generatePdfFromHtml(htmlContent) {
   let browser
   try {
     const launchOptions = { headless: true }
-    // Set PUPPETEER_NO_SANDBOX=true on Linux hosts that require Chromium sandbox flags.
+    // Some Linux hosts can't run Chromium's sandbox
     if (process.platform === "linux" && (
       process.getuid?.() === 0 || process.env.PUPPETEER_NO_SANDBOX === "true"
     )) {

@@ -18,7 +18,7 @@ const LINKS = [
   { to: '/app/settings', label: 'Settings', icon: Settings }
 ]
 
-/** Moves focus to the new page after navigating, so a screen reader starts reading there. */
+// Move focus so screen readers start at the new page
 function usePageFocus() {
   const { pathname } = useLocation()
   const main = useRef(null)
@@ -33,13 +33,11 @@ function usePageFocus() {
   return main
 }
 
-/** A rail beside the page on wide screens, and a bar along the bottom on small ones. */
 function Rail() {
   const { logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const toast = useToast()
   const { pathname } = useLocation()
-  // Adding a job has a color of its own
   const nav = useGlide('.active:not(.is-new) > span', pathname)
   const [leaving, setLeaving] = useState(false)
 

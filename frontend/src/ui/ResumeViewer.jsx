@@ -4,10 +4,9 @@ import api, { errorMessage } from '../lib/api.js'
 import { Spinner } from './basics.jsx'
 import { Dialog } from './overlays.jsx'
 
-// Phones mostly can't show a PDF inside a page
+// Most phones can't show a PDF inside a page
 const canShowPdf = () => navigator.pdfViewerEnabled !== false
 
-/** Reads the resume at `path`: always its text, and the PDF as well when one was uploaded. */
 async function load(path) {
   const { data: { data: resume } } = await api.get(path)
   if (!resume.isFile) return resume
@@ -15,7 +14,7 @@ async function load(path) {
   return { ...resume, file: data }
 }
 
-/** Shows a resume that's stored at `path`, or a `file` that was just picked and hasn't been sent yet. */
+// path is a saved resume, file is one that hasn't been uploaded yet
 export default function ResumeViewer({ path, file, onClose }) {
   const [resume, setResume] = useState(null)
   const [error, setError] = useState('')
@@ -26,7 +25,7 @@ export default function ResumeViewer({ path, file, onClose }) {
     const loading = file ? Promise.resolve({ name: file.name, file }) : load(path)
     loading.then((found) => {
       if (!current) return
-      // Always opened as a PDF, whatever the file claims to be
+      // Always open it as a PDF, whatever type the file claims
       if (found.file) url = URL.createObjectURL(new Blob([found.file], { type: 'application/pdf' }))
       setResume({ ...found, url })
     }).catch((failure) => current && setError(errorMessage(failure)))

@@ -13,7 +13,7 @@ import JobRows from '../jobs/JobRows.jsx'
 import Activity from './Activity.jsx'
 import MockTrend from './MockTrend.jsx'
 
-// Long enough to see a task crossed out before the next one takes its place
+// Time to see the task crossed out before the next one replaces it
 const CROSS_OUT = 700
 
 function Countdown({ job }) {
@@ -29,7 +29,6 @@ function Countdown({ job }) {
   )
 }
 
-/** The interview that's closest: how long is left, what's left to learn and where to start. */
 function Next({ focus }) {
   const { report: job, questions } = focus
   const [first] = questions

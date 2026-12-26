@@ -1,7 +1,6 @@
 import { CONFIDENCE } from '../lib/format.js'
 import { Level } from './piles.jsx'
 
-/** Shaky, getting there or ready. `keys` shows the number key for each. */
 export default function SortButtons({ onSort, keys }) {
   return (
     <div className="sort">

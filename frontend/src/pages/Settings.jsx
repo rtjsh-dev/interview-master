@@ -15,7 +15,6 @@ const THEMES = [
   { id: 'dark', label: 'Dark', icon: <Moon size={20} aria-hidden="true" /> }
 ]
 
-/** Runs one save at a time and reports the result as a toast. */
 function useSave() {
   const toast = useToast()
   const [busy, setBusy] = useState(false)

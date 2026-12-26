@@ -11,8 +11,7 @@ const userSchema = new mongoose.Schema({
     unique: [true, "Account already exist with this email address."],
     required: true
   },
-  // Set once a code sent to the address has been typed in, or Google has vouched for it.
-  // Accounts from before codes existed don't have it, and are asked for one at their next login.
+  // Set after an email code or a Google login. Older accounts don't have it and verify at their next login.
   emailVerified: { type: Boolean, default: false },
   password: {
     type: String,
@@ -25,12 +24,11 @@ const userSchema = new mongoose.Schema({
   },
   name: String,
   avatar: String,
-  // Reused to prefill new reports, so people don't upload the same resume each time.
+  // Used to prefill new reports
   about: { type: String, default: "" },
   savedResume: {
     name: String,
     text: String,
-    // The PDF itself, when one was uploaded
     file: { type: mongoose.Schema.Types.ObjectId, ref: "resumeFile" },
     savedAt: Date
   }

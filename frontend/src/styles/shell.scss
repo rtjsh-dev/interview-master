@@ -44,7 +44,7 @@ $rail: 108px;
 .rail nav .is-new { order: -1; margin-bottom: 14px; }
 .rail-end { display: grid; gap: 6px; margin-top: auto; }
 
-// The question mark is centered in the space beside the rail
+// Centered in the space next to the sidebar
 @media (min-width: 1024px) { .shell { padding-left: $rail; > .watermark { left: $rail; } } }
 
 @media (max-width: 1023px) {
@@ -65,7 +65,7 @@ $rail: 108px;
   .toasts { right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
 
-// Pages without the rail
+// Pages without the sidebar
 
 .auth { display: grid; min-height: 100dvh; }
 .auth > aside { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; padding: 24px clamp(20px, 5vw, 72px) 72px; background: var(--field); overflow: clip; }
@@ -80,20 +80,20 @@ $rail: 108px;
   border-radius: var(--radius-control);
   .btn { background: var(--sheet); transition: background-color var(--quick), box-shadow var(--quick), opacity var(--quick); }
   &:hover .btn { background: color-mix(in srgb, var(--accent) 8%, var(--sheet)); box-shadow: inset 0 0 0 1px var(--accent); }
-  // The focus lands on the see-through button, so the outline goes on the button people can see
+  // Focus is on the invisible Google button, so outline ours
   &:is(.is-focused, :has(:focus-visible)) { outline: 2px solid var(--accent); outline-offset: 3px; }
   &.is-waiting { pointer-events: none; .btn { opacity: .55; } }
 }
-// Google's own button is at most 400 by 40 pixels, so it's stretched to reach every corner of ours
+// Google's button is 400x40 at most, so stretch it to cover ours
 .google-real {
   position: absolute;
   top: 50%;
   left: 50%;
   width: 400px;
   height: 40px;
-  // Too faint to see. At 0 Chrome leaves the frame out altogether, and clicks never reach it.
+  // At opacity 0 Chrome skips the iframe and clicks don't reach it
   opacity: .01;
-  // Without this the frame gets a solid background in the dark theme
+  // Without this the iframe gets a solid background in dark mode
   color-scheme: light;
   transform: translate(-50%, -50%) scale(1.2, 1.6);
 }
@@ -118,7 +118,7 @@ $rail: 108px;
   .qcard { width: min(100%, 620px); margin-top: clamp(64px, 14vh, 140px); }
 }
 
-// Adding a job
+// Add a job
 
 .new-job { display: grid; gap: 40px clamp(40px, 6vw, 96px); align-items: start; }
 .new-job-side ol { display: grid; margin: 32px 0 16px; }

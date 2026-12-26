@@ -24,10 +24,9 @@ function AuthForm({ isNew }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [form, setForm] = useState({ username: '', email: '', password: '' })
-  // Which button is being waited on: 'form', 'google' or neither
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  // The fields being complained about. Their messages follow the form, so a fixed field clears itself.
+  // Fields with errors. The messages come from the form, so they clear once fixed.
   const [flagged, setFlagged] = useState([])
   const [attempts, setAttempts] = useState(0)
 
@@ -41,7 +40,7 @@ function AuthForm({ isNew }) {
     setBusy(from)
     try {
       const next = await action()
-      // Kept in the browser's history, so a reload stays on the code and Back returns to the form
+      // Saved in history so a reload stays on the code step
       if (next) {
         navigate(location.pathname, { state: { ...location.state, pending: next } })
         setBusy('')
@@ -65,7 +64,7 @@ function AuthForm({ isNew }) {
     name,
     value: form[name],
     onChange: (event) => setForm({ ...form, [name]: event.target.value }),
-    // Only once something has been typed: tabbing past an empty field isn't a mistake yet
+    // Don't complain about a field that was never filled in
     onBlur: () => form[name] && setFlagged((current) => [...new Set([...current, name])])
   })
 
@@ -125,7 +124,7 @@ function AuthForm({ isNew }) {
   )
 }
 
-/** Sign in and sign up. The key gives each its own form. */
+// The key resets the form when switching between the two
 export default function AuthPage() {
   const { pathname } = useLocation()
   return <AuthForm key={pathname} isNew={pathname === '/register'} />

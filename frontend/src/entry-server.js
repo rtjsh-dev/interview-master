@@ -7,5 +7,5 @@ import { routes } from './routes.js'
 export { FAQ } from './pages/landing/samples.js'
 export * as site from './lib/site.js'
 
-/** The home page as HTML. scripts/prerender.js puts it in the built page. */
+// Used by scripts/prerender.js
 export const renderHome = () => renderToString(createElement(App, { router: createMemoryRouter(routes, { initialEntries: ['/'] }) }))

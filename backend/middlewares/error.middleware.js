@@ -4,7 +4,7 @@ function notFound(req, res) {
   res.status(404).json({ message: "Not found." })
 }
 
-// Express identifies error handlers by their four arguments.
+// Express needs all 4 arguments to treat this as an error handler
 function errorHandler(error, req, res, _next) {
   if (error instanceof multer.MulterError) {
     const tooLarge = error.field === "audio"

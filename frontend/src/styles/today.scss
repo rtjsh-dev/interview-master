@@ -46,7 +46,6 @@
 .trend-plot { position: absolute; inset: 0 52px 0 14px; }
 .trend-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .trend-plot polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-// Drawn from the first interview to the latest, each point as the line gets to it
 .trend-plot svg { animation: draw 800ms linear backwards; }
 @keyframes draw { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
 .trend-point {

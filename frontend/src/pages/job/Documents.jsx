@@ -14,7 +14,7 @@ const TONES = [
   { id: 'formal', label: 'Formal' }
 ]
 
-/** Errors arrive as a Blob too, because the request asks for one. */
+// The error is a blob too because of responseType
 async function readBlobError(failure) {
   if (failure.response?.data instanceof Blob) {
     try {
@@ -26,7 +26,6 @@ async function readBlobError(failure) {
   return errorMessage(failure)
 }
 
-/** The resume this report was written from. */
 function UploadedResume({ report }) {
   const [viewing, setViewing] = useState(false)
   return (

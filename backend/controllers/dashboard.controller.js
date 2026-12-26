@@ -6,7 +6,7 @@ const { localDay, shiftDay, currentStreak } = require("../utils/activity.js")
 
 const ACTIVITY_DAYS = 84
 
-/** The report to work on now: the soonest upcoming interview, or else the newest open one. */
+// Soonest upcoming interview, otherwise the newest open report
 function pickFocus(reports, today) {
   const open = reports.filter((report) => !["offer", "closed"].includes(report.status))
   const upcoming = open
@@ -15,7 +15,6 @@ function pickFocus(reports, today) {
   return upcoming[0] || open[0] || null
 }
 
-/** The next few unticked plan tasks and least confident questions for one report. */
 async function nextSteps(report) {
   const { preparationPlan = [], technicalQuestions = [], behavioralQuestions = [] } =
     await interviewReportModel.findById(report._id)
@@ -32,13 +31,12 @@ async function nextSteps(report) {
   ]
     .map((item) => ({ ...item, confidence: item.confidence || 0 }))
     .filter((item) => item.confidence < 3)
-    // Shaky answers first, then questions never tried, then the nearly ready ones
+    // Shaky first, then not tried, then almost ready
     .sort((a, b) => [1, 0, 2][a.confidence] - [1, 0, 2][b.confidence])
 
   return { tasks: tasks.slice(0, 3), questions: questions.slice(0, 3) }
 }
 
-/** GET /api/dashboard */
 async function getDashboard(req, res) {
   const today = localDay(req)
   const [reports, activity, mocks] = await Promise.all([

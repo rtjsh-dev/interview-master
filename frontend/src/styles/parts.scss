@@ -76,7 +76,7 @@ kbd {
 .spinner { animation: turn 900ms linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
 
-// One highlight that slides to whichever item is selected. useGlide measures where.
+// Sliding highlight, positioned by useGlide
 
 .glide {
   position: relative;
@@ -160,7 +160,7 @@ select {
   border-radius: var(--radius-control);
   box-shadow: inset 0 0 0 1px var(--edge);
 }
-// The home page is on screen before its script can place the highlight
+// Before the JS loads and places the highlight
 .choice > div:not([data-placed]) input:checked + span { background: var(--ink); }
 .choice label { position: relative; display: flex; flex: 1 0 auto; cursor: pointer; }
 .choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -188,7 +188,6 @@ select {
 .check { display: flex; gap: 14px; padding: 10px 0; cursor: pointer; }
 .check input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
 .check small { display: block; color: var(--ink-soft); font-size: 1rem; }
-// Crossed out with a pen, line by line
 .check-text {
   background: linear-gradient(currentColor, currentColor) 0 56% / 0 1px no-repeat;
   transition: background-size 420ms ease-out, color var(--quick);
@@ -279,7 +278,7 @@ select {
 @keyframes put-away { to { opacity: 0; transform: translateX(24px); } }
 .toast-action { min-height: 44px; padding: 0 10px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: .18em; }
 
-// Small things
+// Misc
 
 .logo {
   display: inline-flex;
@@ -314,7 +313,7 @@ a:hover .mark-front { transform: translate(-1px, 1px); }
   gap: 20px;
   align-content: start;
   min-height: 80vh;
-  // A page that loads at once never shows this
+  // Delayed, so fast pages don't flash a loader
   animation: appear 200ms 120ms ease-out backwards;
   i { display: block; border-radius: 16px; background: var(--well); animation: breathe 1.4s ease-in-out infinite alternate; }
   i:nth-of-type(1) { width: min(440px, 70%); height: 84px; }
@@ -394,7 +393,7 @@ a:hover .mark-front { transform: translate(-1px, 1px); }
   .marked.has-notes .marked-line { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 }
 
-// The interviewer's pen: each mark is drawn, then its note is written beside it
+// Draw each mark, then show its note
 @media (prefers-reduced-motion: no-preference) {
   .marked :is(mark, li) { animation: 320ms calc(var(--at) * 220ms + 200ms) ease-out backwards paused; }
   .marked.is-seen :is(mark, li) { animation-play-state: running; }
@@ -403,7 +402,7 @@ a:hover .mark-front { transform: translate(-1px, 1px); }
   .marked li { animation-name: note; animation-delay: calc(var(--at) * 220ms + 380ms); }
 }
 @keyframes highlight { from { background-size: 0 100%; text-decoration-color: transparent; } }
-// The line is drawn behind the words and then comes through them, because a real strikethrough can't grow
+// A real strikethrough can't be animated, so the line is drawn separately
 @keyframes cut {
   from, 60% { text-decoration-color: transparent; }
   from { background: linear-gradient(var(--mark), var(--mark)) 0 56% / 0 2px no-repeat, linear-gradient(var(--tint), var(--tint)) 0 0 / 0 100% no-repeat; }
@@ -422,7 +421,6 @@ a:hover .mark-front { transform: translate(-1px, 1px); }
   > span { font-size: 1.375rem; line-height: 1; color: var(--ink-soft); }
 }
 
-// What you turned to, from the side you turned toward
 .turned-to[data-from] { animation: turn-to 280ms cubic-bezier(.2, .8, .2, 1); }
 .turned-to[data-from='right'] { --side: 16px; }
 .turned-to[data-from='left'] { --side: -16px; }

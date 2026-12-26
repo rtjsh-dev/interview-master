@@ -1,7 +1,7 @@
 const { test, before, after, beforeEach, mock } = require("node:test")
 const assert = require("node:assert/strict")
 
-// Needs a database of its own, which it empties. For example:
+// Needs a test database, which gets emptied:
 // TEST_MONGO_URI=mongodb://127.0.0.1:27017/interview-master-test npm test
 const uri = process.env.TEST_MONGO_URI
 const skip = uri ? false : "TEST_MONGO_URI is not set"
@@ -37,7 +37,7 @@ const status = (expected) => (error) => error.status === expected
 
 before(async () => {
   if (!uri) return
-  // Each test file gets its own database, because they run side by side
+  // Test files run in parallel, so each one uses its own database
   await mongoose.connect(uri, { dbName: `${new URL(uri).pathname.slice(1)}-codes` })
   await Promise.all([users.init(), pendings.init()])
   mock.method(mail, "sendCode", async (email, code) => { sent.push({ email, code }) })

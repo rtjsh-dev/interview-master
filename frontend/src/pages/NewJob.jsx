@@ -27,10 +27,9 @@ function checkStep(step, form) {
   return errors
 }
 
-/** A draft can point at a saved resume that has since been removed. */
+// The saved resume may have been deleted since the draft was made
 const withResume = (user, form) => form.source === 'saved' && !user.savedResume ? { ...form, source: 'upload' } : form
 
-/** Deals the pile while the report is written. */
 function Writing({ title }) {
   const [seconds, setSeconds] = useState(0)
 
@@ -127,9 +126,8 @@ export default function NewJob() {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
-  // The side the step comes in from, once there's been another one
   const [from, setFrom] = useState()
-  // The fields being complained about. Their messages follow the form, so a fixed field clears itself.
+  // Fields with errors. The messages come from the form, so they clear once fixed.
   const [flagged, setFlagged] = useState([])
   const [attempts, setAttempts] = useState(0)
   const [failure, setFailure] = useState('')

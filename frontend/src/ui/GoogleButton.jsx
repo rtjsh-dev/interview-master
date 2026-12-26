@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 import { Spinner } from './basics.jsx'
 
-// Google asks for its logo to keep these colors and this shape
+// Google requires these exact colors
 const GoogleLogo = () => (
   <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true">
     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -12,17 +12,14 @@ const GoogleLogo = () => (
   </svg>
 )
 
-/**
- * Google only signs people in through its own button, which sits in a frame that our styles can't reach.
- * So that button lies on top, see-through, and takes the clicks, and the one people see is drawn under it.
- */
+// Google's button is in an iframe we can't style, so it sits invisible on top of ours and takes the clicks
 export default function GoogleButton({ clientId, isNew, busy, onCredential, onError }) {
   const [script, setScript] = useState('loading')
   const [focused, setFocused] = useState(false)
   const box = useRef(null)
 
-  // A frame sends no focus events and doesn't match :focus, but the window loses focus as it goes in.
-  // Only the Tab key gets an outline. After a click it would just be in the way.
+  // The iframe sends no focus events, so watch for the window losing focus.
+  // Only show the outline for Tab, not for clicks.
   useEffect(() => {
     let tabbing = false
     const onKey = (event) => { tabbing = event.key === 'Tab' }

@@ -4,7 +4,6 @@ const HttpError = require("../utils/http-error.js")
 const MIN_RESUME_LENGTH = 100
 const MAX_RESUME_LENGTH = 40_000
 
-/** Reads the text of an uploaded resume, rejecting files with nothing to read in them. */
 async function extractResumeText(buffer) {
   const parser = new PDFParse({ data: Uint8Array.from(buffer) })
   let text

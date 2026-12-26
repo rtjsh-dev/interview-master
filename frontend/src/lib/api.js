@@ -6,13 +6,12 @@ const api = axios.create({
   withCredentials: true
 })
 
-// Streaks and plans follow the user's calendar day, which the server can't know.
+// The server doesn't know the user's local date
 api.interceptors.request.use((config) => {
   config.headers.set('x-local-day', today())
   return config
 })
 
-/** Runs `handler` whenever the server says the session has ended. */
 export function onSessionEnd(handler) {
   const id = api.interceptors.response.use(undefined, (error) => {
     if (error.response?.status === 401) handler()

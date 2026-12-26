@@ -19,12 +19,9 @@ const tilt = (event) => {
 
 const settle = (event) => { event.currentTarget.style.transform = '' }
 
-/**
- * One interview question on a tabbed card, like a divider in a card file. The tab names the kind of
- * question and sits in a different place for each kind. `under` is how many cards show beneath it.
- * The card tips toward the pointer, unless it's `still` because there's something on it to fill in.
- * `side` is 'front' or 'back' once a flashcard has been turned over.
- */
+// under: number of cards shown beneath
+// still: no tilt, for cards with a form on them
+// side: 'front' or 'back' for flashcards
 export default function QuestionCard({ type, tab = questionType(type), question, under = 0, still = false, side, as: Heading = 'h2', children }) {
   return (
     <article className={`qcard is-${type}`} data-side={side} {...(!still && { onPointerMove: tilt, onPointerLeave: settle, onPointerDown: settle })}>

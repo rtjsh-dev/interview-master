@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import { LoaderCircle } from 'lucide-react'
 
-/** Two tabbed cards, one behind the other. */
 export function Mark({ size = 36 }) {
   return (
     <svg className="mark-logo" viewBox="0 0 40 40" width={size} height={size} aria-hidden="true">
@@ -19,7 +18,6 @@ export function Spinner({ size = 20 }) {
   return <LoaderCircle className="spinner" size={size} aria-hidden="true" />
 }
 
-/** Holds the page's shape while it loads. */
 export function PageLoader() {
   return (
     <div className="loading" role="status">
@@ -49,7 +47,6 @@ export function ErrorState({ message, onRetry, heading: Heading = 'h2' }) {
   )
 }
 
-/** Where you are, for pages more than one level deep. */
 export function Crumbs({ trail, here }) {
   return (
     <nav className="crumbs" aria-label="Breadcrumb">
@@ -61,12 +58,10 @@ export function Crumbs({ trail, here }) {
   )
 }
 
-/** Short facts side by side, separated by space. */
 export function Facts({ items }) {
   return <p className="facts">{items.filter(Boolean).map((item) => <span key={item}>{item} </span>)}</p>
 }
 
-/** The same numbers as a chart, for anyone who can't or would rather not read the chart. */
 export function ChartTable({ columns, rows }) {
   return (
     <details className="chart-table">

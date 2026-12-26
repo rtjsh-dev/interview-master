@@ -1,4 +1,4 @@
-// What search engines and link previews are told about the site. Used by the build as well as the pages.
+// Also used by scripts/prerender.js
 
 export const SITE_NAME = 'Interview Master'
 
@@ -22,7 +22,7 @@ export const REGISTER = {
 
 export const NOT_FOUND = { title: `Page not found | ${SITE_NAME}` }
 
-/** Pages behind the login. Search engines are asked to leave them out. */
+// Not indexed by search engines
 export const APP = { title: SITE_NAME }
 
 export const appTitle = (name) => `${name} | ${SITE_NAME}`

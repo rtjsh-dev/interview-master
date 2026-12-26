@@ -4,10 +4,9 @@ import { errorMessage } from '../lib/api.js'
 import { Spinner } from '../ui/basics.jsx'
 import { Field } from '../ui/forms.jsx'
 
-/** Seconds left of `length`, counting down from the moment `start`. */
 function useCountdown(start, length) {
   const [now, setNow] = useState(Date.now)
-  // The clock only runs while there's something to count, so it can be behind when a new count starts
+  // The clock stops at 0, so it can be behind when a new countdown starts
   const left = Math.min(length, Math.max(0, Math.ceil(length - (now - start) / 1000)))
   const isOver = left === 0
 
@@ -20,7 +19,7 @@ function useCountdown(start, length) {
   return left
 }
 
-/** Asks for the code that was emailed. `pending` is what the server sent back, with the time it arrived as `sentAt`. */
+// pending is the server's response plus sentAt
 export default function VerifyEmail({ pending, isNew, onResent, onBack }) {
   const { verify, resendCode } = useAuth()
   const [code, setCode] = useState('')
@@ -28,7 +27,7 @@ export default function VerifyEmail({ pending, isNew, onResent, onBack }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const input = useRef(null)
-  // Only in development, when the backend has no SMTP settings
+  // Development only, when SMTP isn't set up
   const printed = pending.emailed === false
   const wait = useCountdown(pending.sentAt, pending.resendIn)
 
@@ -41,7 +40,7 @@ export default function VerifyEmail({ pending, isNew, onResent, onBack }) {
     try {
       await action()
     } catch (failure) {
-      // The account was taken while the code was on its way, so only the form can help now
+      // The username or email got taken, so go back to the form
       if (failure.response?.status === 409) return onBack(errorMessage(failure))
       setError(errorMessage(failure))
       setCode('')
@@ -53,7 +52,7 @@ export default function VerifyEmail({ pending, isNew, onResent, onBack }) {
   const submit = (value) => run('code', () => verify({ id: pending.id, code: value }))
 
   const onChange = (event) => {
-    // Codes get pasted with spaces around or inside them
+    // Pasted codes can contain spaces
     const value = event.target.value.replace(/\D/g, '').slice(0, 6)
     setCode(value)
     if (value.length === 6 && !busy) submit(value)

@@ -6,7 +6,7 @@ import CountUp from './CountUp.jsx'
 
 const ICONS = { strong: Check, vague: CircleQuestionMark, cut: Scissors }
 
-/** A marked phrase. Its icon stays on the same line as its first word. */
+// Keeps the icon on the same line as the first word
 function Phrase({ text, kind, order, starts }) {
   const Icon = ICONS[kind]
   const [first] = text.split(' ', 1)
@@ -22,11 +22,7 @@ function Note({ kind, note, order }) {
   return <li className={`is-${kind}`} style={{ '--at': order }}><b><Icon aria-hidden="true" />{MARKS[kind]}</b><span className="sr-only">: </span><span>{note}</span></li>
 }
 
-/**
- * An answer with the interviewer's marks. Kept phrases are green, vague ones amber with a wavy line, cut ones red and struck
- * through. Each has an icon, which its note repeats.
- * The marks are drawn in reading order once the answer is in view, each with its note.
- */
+// Green = keep, amber = vague, red = cut
 export function MarkedAnswer({ text, marks = [] }) {
   const [seen, setSeen] = useState(false)
   const answer = useRef(null)
@@ -65,7 +61,6 @@ function Points({ title, icon: Icon, items }) {
   )
 }
 
-/** The score and coaching for one answer. */
 export function Feedback({ feedback }) {
   return (
     <div className="feedback">

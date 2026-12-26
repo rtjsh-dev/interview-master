@@ -12,18 +12,18 @@ const siteOrigins = [
   "http://localhost:5173",
 ].map((origin) => origin.replace(/\/$/, ""))
 
-// Vite moves to the next free port when 5173 is taken, so any local port works in development.
+// Vite picks another port when 5173 is taken
 const isAllowedOrigin = (origin) => (
   siteOrigins.includes(origin) || (!isProduction && /^http:\/\/localhost:\d+$/.test(origin))
 )
 
-// Hosts such as Render put one proxy in front of the app. Rate limits need the real client IP.
+// Render puts a proxy in front, and rate limits need the real IP
 if (isProduction) app.set("trust proxy", 1)
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }))
 app.use(cors({ origin: (origin, done) => done(null, !origin || isAllowedOrigin(origin)), credentials: true }))
 
-// The session cookie is SameSite=None in production, so refuse writes from other sites.
+// Cookies are SameSite=None in production, so block writes from other sites
 app.use((req, res, next) => {
   const origin = req.get("origin")
   const isWrite = !["GET", "HEAD", "OPTIONS"].includes(req.method)

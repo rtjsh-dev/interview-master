@@ -3,7 +3,6 @@ import { formatDate, interviewCountdown, STATUSES } from '../../lib/format.js'
 import { useShuffle } from '../../lib/motion.js'
 import { Strip } from '../../ui/piles.jsx'
 
-/** One row per job: what it is, its pile of questions, where it stands and how well you match. */
 export default function JobRows({ jobs }) {
   const { list } = useShuffle()
   return (

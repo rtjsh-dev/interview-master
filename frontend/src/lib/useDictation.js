@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from './api.js'
 import { stopReading } from './useReadAloud.js'
 
-// Browsers have speech recognition of their own, but Brave blocks it and Firefox has none.
-// Every browser can record, so the server writes down what was said.
+// Speech recognition is blocked in Brave and missing in Firefox, so we record and transcribe on the server
 const supported = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)
 const MAX_MINUTES = 5
 
@@ -13,10 +12,8 @@ const ERRORS = {
   NotReadableError: 'Another app is using your microphone. Close it and try again, or type your answer.'
 }
 
-/**
- * Speech to text. `status` goes from idle to starting, recording and writing, then back.
- * `stream` is the microphone while it's recording. `onText` gets what was said. If that fails, `resend` tries the same recording again.
- */
+// status: idle, starting, recording or writing
+// resend retries the last recording if it failed
 export function useDictation({ onText, onError }) {
   const leaving = useRef(null)
   const recorder = useRef(null)
@@ -82,7 +79,7 @@ export function useDictation({ onText, onError }) {
     session.onstop = () => {
       clearTimeout(limit)
       release()
-      // The format comes from the audio itself: Firefox clears session.mimeType once it stops
+      // Firefox clears session.mimeType after stopping
       if (!signal.aborted) send(new Blob(chunks, { type: chunks[0]?.type }))
     }
     signal.addEventListener('abort', stop)

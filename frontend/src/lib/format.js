@@ -10,13 +10,13 @@ export const STATUSES = [
 
 export const CONFIDENCE = ['Not practiced', 'Shaky', 'Getting there', 'Ready']
 
-/** Today in the user's time zone, as YYYY-MM-DD. */
+// YYYY-MM-DD in local time
 export function today() {
   const now = new Date()
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-/** Reads YYYY-MM-DD as a local date. `new Date(day)` would read it as UTC and can shift it. */
+// new Date(day) would be UTC and can be a day off
 export function parseDay(day) {
   const [year, month, date] = day.split('-').map(Number)
   return new Date(year, month - 1, date)
@@ -49,7 +49,7 @@ export function interviewCountdown(day) {
   return `Interview in ${days} days`
 }
 
-/** The readiness level a score out of 100 stands for. The backend uses the same limits for answers. */
+// Same limits as the backend uses for answers
 export function scoreLevel(score) {
   if (score >= 80) return 3
   return score >= 50 ? 2 : 1

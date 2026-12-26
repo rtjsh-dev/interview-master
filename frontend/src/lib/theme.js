@@ -9,7 +9,7 @@ const subscribe = (listener) => {
 }
 
 const currentTheme = () => document.documentElement.dataset.theme
-// While the home page is being built there's no visitor to ask
+// There's no window during the build
 const themeInBuild = () => 'light'
 
 function apply(theme) {
@@ -17,15 +17,14 @@ function apply(theme) {
   try {
     localStorage.setItem('theme', theme)
   } catch {
-    // Storage can be blocked. The theme still applies for this visit.
+    // storage blocked, the theme still works for this visit
   }
   listeners.forEach((listener) => listener())
 }
 
-/** Fades from one theme to the other, where the browser can. */
 function setTheme(theme) {
   if (!document.startViewTransition || calm()) return apply(theme)
-  // Switching again partway cuts the first fade short, which isn't an error
+  // Ignore the error when a new transition interrupts this one
   return document.startViewTransition(() => apply(theme)).ready.catch(() => {})
 }
 

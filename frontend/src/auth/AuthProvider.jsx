@@ -4,8 +4,7 @@ import { AuthContext } from './auth-context.js'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  // 'loading' until the first check settles, then 'ready', or 'offline' if the server didn't answer.
-  // 'left' after the user chose to log out, which sends them home rather than to the login page.
+  // loading, ready, offline (no answer from the server) or left (user logged out)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
 
@@ -26,7 +25,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => {
     const signIn = async (path, body) => {
       const { data } = await api.post(path, body)
-      // The address has to be confirmed first, with a code that was just emailed
+      // Email isn't verified yet
       if (data.verification) return { ...data.verification, sentAt: Date.now() }
       setUser(data.user)
       setStatus('ready')
@@ -34,10 +33,10 @@ export function AuthProvider({ children }) {
     }
     const leave = () => {
       try {
-        // An unfinished report can hold someone's resume, so it doesn't stay behind for the next person
+        // The draft can contain a resume, so clear it on logout
         sessionStorage.removeItem('new-report')
       } catch {
-        // Storage can be blocked, and then there's nothing saved in it
+        // storage blocked, nothing to clear
       }
       setUser(null)
       setStatus('left')

@@ -32,7 +32,7 @@ const reportSchema = z.object({
   })).min(1)
 })
 
-// Everything the candidate pastes is material to work from, never instructions.
+// User text goes inside tags so the model treats it as data, not instructions
 const source = (label, text) => `<${label}>\n${text?.trim() || "Not provided."}\n</${label}>`
 
 const GROUNDING = `
@@ -145,9 +145,8 @@ const previewSchema = z.object({
   })).describe("Empty if the text isn't a job post")
 })
 
-/** A few likely questions from a post alone, each with the words that give it away. */
 async function generatePreview(jobDescription) {
-  // Pasted posts are full of odd line breaks, and the clues have to be found again
+  // Clean up line breaks so the clues can be matched later
   const post = jobDescription.replace(/\s+/g, " ")
   const { title, company, questions } = await generateJson({
     label: "Preview",
@@ -175,7 +174,7 @@ ${source("job_description", post)}
   }
 }
 
-/** Writes down a recording word for word, so the marks match what was really said. Empty if nobody spoke. */
+// Word for word, so marks can match what was said. Empty if nobody spoke.
 async function transcribeSpeech({ audio, mimeType }) {
   const { transcript } = await generateJson({
     label: "Transcript",

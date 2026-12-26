@@ -1,7 +1,7 @@
 import { CircleDashed, Frown, Meh, Smile } from 'lucide-react'
 import { CONFIDENCE } from '../lib/format.js'
 
-// `--at` is a slip's place in the whole pile, for the ones that move one after another
+// --at is the slip's place in the pile, for the staggered animation
 const slips = (counts, level, at) => Array.from({ length: counts[level] }, (_, index) => (
   <i key={`${level}-${index}`} className={`slip slip-${level}`} style={{ '--at': at(index) }} />
 ))
@@ -13,10 +13,7 @@ const summary = (counts) => [3, 2, 1, 0]
   .map((level) => `${counts[level]} ${CONFIDENCE[level].toLowerCase()}`)
   .join(', ') || 'none'
 
-/**
- * A job's questions as a pile seen from the side, one slip per question. `counts[level]` is how many
- * sit at that confidence level. Ready ones are at the bottom, so the pile fills up from the ground.
- */
+// counts[level] is how many questions are at each level. Ready ones go at the bottom.
 export function Pile({ counts }) {
   return (
     <ul className="pile">
@@ -30,7 +27,6 @@ export function Pile({ counts }) {
   )
 }
 
-/** The same pile lying on its side, for a row in a list. */
 export function Strip({ counts }) {
   return (
     <span className="strip" role="img" aria-label={`Questions: ${summary(counts)}`}>
@@ -41,7 +37,7 @@ export function Strip({ counts }) {
 
 const FACES = [CircleDashed, Frown, Meh, Smile]
 
-/** A face for how ready you are, in that level's color. A dashed circle means it hasn't been tried. */
+// A dashed circle means not practiced yet
 export function Level({ value }) {
   const Face = FACES[value]
   return <Face className={`level is-level-${value}`} size={22} aria-hidden="true" />

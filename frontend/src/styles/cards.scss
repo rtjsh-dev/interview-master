@@ -1,5 +1,4 @@
-// A question, on a card with a tab. Technical tabs sit at the left edge and behavioral ones further
-// along, the way dividers are staggered in a card file. Nothing else in the app is a card.
+// Question card with a tab. Technical tabs are on the left, behavioral ones further right.
 
 $tab: 38px;
 $fillet: 14px;
@@ -16,7 +15,7 @@ $fillet: 14px;
   border-radius: var(--radius-card);
   background: var(--card);
   color: var(--ink);
-  // An outline that follows the tab as well as the card
+  // Outline around both the card and the tab
   filter: drop-shadow(1px 0 0 var(--line)) drop-shadow(-1px 0 0 var(--line)) drop-shadow(0 1px 0 var(--line)) drop-shadow(0 -1px 0 var(--line));
 }
 .qcard.is-technical .qcard-face { border-top-left-radius: 0; }
@@ -75,20 +74,15 @@ $fillet: 14px;
   &.is-under-2 { --shade: var(--card-shade-2); z-index: -2; transform: translate(-5px, 24px) rotate(-1.3deg); &::before { right: 168px; } }
 }
 
-// Anything that holds a card sizes the question from its own width
 .hero-deck, .next-card, .questions-open, .round, .auth > aside, .alone { container-type: inline-size; }
 
-// Cards are dealt onto a page when it opens
 .next-card .qcard, .questions-open .qcard { animation: next-up 380ms cubic-bezier(.2, .8, .2, 1); }
 .auth > aside .qcard, .alone .qcard { animation: dealt 620ms cubic-bezier(.2, .9, .25, 1.08); }
 @keyframes dealt { from { opacity: 0; transform: translate(60px, -90px) rotate(9deg); } }
 
-// The top of the pile
-
 .deck { position: relative; }
 .deck-top { position: relative; z-index: 1; }
 .deck-top.can-drag { cursor: grab; touch-action: pan-y; user-select: none; transition: transform var(--settle); }
-// Clicking is the likelier of the two
 .deck-top.can-tap { cursor: pointer; }
 .deck-top.is-held { cursor: grabbing; transition: none; }
 .deck-top.is-next > .qcard { animation: next-up 280ms cubic-bezier(.2, .8, .2, 1); }
@@ -115,7 +109,7 @@ $fillet: 14px;
   animation: stamp 160ms cubic-bezier(.2, .8, .2, 1);
 }
 @keyframes stamp { from { opacity: 0; transform: scale(1.25); } }
-// Two cards of the same stock overlap here, so the moving one needs its own edge
+// The cards overlap here, so the moving one needs an outline
 .deck-gone .qcard-face, .deck-top.is-held .qcard-face { box-shadow: 0 14px 34px rgb(10 14 18 / .18); }
 @media (prefers-reduced-motion: reduce) { .deck-gone { visibility: hidden; } }
 @keyframes gone {
@@ -143,15 +137,13 @@ $fillet: 14px;
   &:active { transform: translateY(2px); }
 }
 
-// Piles: one slip per question
+// Piles
 
 .slip { display: block; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--edge); }
 @for $i from 1 through 3 { .slip-#{$i} { background: var(--fill-#{$i}); box-shadow: inset 0 0 0 1.5px var(--level-#{$i}); } }
 
-// Slips land from the bottom of the pile up
 .pile .slip { animation: land 300ms calc(var(--at) * 28ms) cubic-bezier(.2, .8, .2, 1) backwards; }
 @keyframes land { from { opacity: 0; transform: translateY(-28px) rotate(-2deg); } }
-// and one joins the strip as its card is sorted
 :is(.hero-strip, .round-progress) .slip:not(.slip-0) { animation: join 300ms cubic-bezier(.2, .8, .2, 1); }
 @keyframes join { from { opacity: 0; transform: translateY(-14px); } }
 
@@ -168,10 +160,8 @@ $fillet: 14px;
 
 .level { flex: none; align-self: center; color: var(--ink-soft); }
 @for $i from 1 through 3 { .level.is-level-#{$i} { color: var(--level-#{$i}); } }
-// On a filled button the shape is enough
 :is(input:checked + span, .mock-ask [aria-current]) > .level[class] { color: inherit; }
 
-// Each face does what it says
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .sort button:is(:hover, :focus-visible) {
     .is-level-1 { animation: shaky 420ms ease-in-out; }

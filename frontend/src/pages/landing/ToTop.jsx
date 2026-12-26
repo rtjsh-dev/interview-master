@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUp } from 'lucide-react'
 
-/** A button back to the top of the page. It's there once `first`, a ref to the opening section, has scrolled away. */
 export default function ToTop({ first }) {
   const [shown, setShown] = useState(false)
 
@@ -12,9 +11,8 @@ export default function ToTop({ first }) {
   }, [first])
 
   const goUp = () => {
-    // Glides or jumps, depending on scroll-behavior in the stylesheet
     window.scrollTo(0, 0)
-    // The button is about to go away, so anyone using a keyboard carries on from the top
+    // The button is about to disappear, so move focus to the top
     document.getElementById('main').focus({ preventScroll: true })
   }
 

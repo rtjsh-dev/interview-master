@@ -1,7 +1,7 @@
 const DRAFT_KEY = 'new-report'
 const MIN_JOB_LENGTH = 50
 
-/** What was typed earlier in this tab. It's gone once the tab closes, because it can hold a whole resume. */
+// Only kept for this tab, because it can contain a whole resume
 export function readDraft() {
   try {
     return JSON.parse(sessionStorage.getItem(DRAFT_KEY)) || {}
@@ -15,9 +15,9 @@ export function writeDraft(form) {
     if (form) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, file: null }))
     else sessionStorage.removeItem(DRAFT_KEY)
   } catch {
-    // Storage can be blocked or full. The form still works, it just won't survive a reload.
+    // storage blocked or full, the form still works
   }
 }
 
-/** What's wrong with a pasted job post, or an empty string. */
+// Returns an error message or an empty string
 export const checkJobPost = (post) => post.trim().length < MIN_JOB_LENGTH ? 'Paste the full job post, so the questions have something to work from.' : ''

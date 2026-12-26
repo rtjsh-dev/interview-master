@@ -5,7 +5,7 @@ export default function Plan({ report, saveTask }) {
   const plan = report.preparationPlan
   const total = plan.reduce((sum, day) => sum + day.tasks.length, 0)
   const done = plan.reduce((sum, day) => sum + (day.doneTasks?.length || 0), 0)
-  // With an interview date, the last day of the plan is the day before it.
+  // The plan ends the day before the interview
   const dateOf = (index) => report.interviewDate && shiftDay(report.interviewDate, index - plan.length)
 
   return (

@@ -6,7 +6,7 @@ import { SAMPLE_REPORT } from '../../lib/sample.js'
 import { Spinner } from '../../ui/basics.jsx'
 import { Field } from '../../ui/forms.jsx'
 
-/** Three questions from the visitor's own job post. The post is kept in this tab, so it's filled in after signing up. */
+// The post is kept in the tab, so it's still there after signing up
 export default function YourPost({ user }) {
   const [post, setPost] = useState('')
   const [flagged, setFlagged] = useState(false)

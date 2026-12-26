@@ -1,5 +1,4 @@
-// Runs after `vite build`. Writes the home page's content into its HTML, so it can be read before any script
-// runs, and gives each public page its own title and link preview. Also writes robots.txt and sitemap.xml.
+// Runs after vite build. Renders the home page to HTML and writes the other pages, robots.txt and sitemap.xml.
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -7,7 +6,7 @@ import { build } from 'vite'
 
 const SITE_URL = (process.env.SITE_URL || 'https://interviewmaster.trajesh.com.np').replace(/\/$/, '')
 const out = resolve(process.argv[2] || 'dist')
-// Inside node_modules, so the built file finds React wherever the output goes
+// Has to be inside node_modules so it can find React
 const server = resolve('node_modules/.prerender')
 
 await build({ build: { ssr: 'src/entry-server.js', outDir: server, emptyOutDir: true, copyPublicDir: false }, logLevel: 'warn' })
@@ -78,11 +77,11 @@ const files = {
   'index.html': page(homeHead, renderHome()),
   'login.html': page(publicHead(LOGIN)),
   'register.html': page(publicHead(REGISTER)),
-  // Everything behind the login. See the rewrites in vercel.json.
+  // App pages, see the rewrites in vercel.json
   'app.html': page(hiddenHead(APP)),
-  // Vercel sends this with a real 404 status
+  // Vercel returns this with a 404 status
   '404.html': page(hiddenHead(NOT_FOUND)),
-  // Pages behind the login stay crawlable, because a blocked page can't be seen to say "noindex"
+  // Don't block /app here, or Google can't see its noindex tag
   'robots.txt': `User-agent: *\nAllow: /\n\nSitemap: ${url('/sitemap.xml')}\n`,
   'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[HOME, REGISTER, LOGIN].map(({ path }) => `  <url><loc>${url(path)}</loc></url>`).join('\n')}\n</urlset>\n`
 }

@@ -5,10 +5,10 @@ import { whenSeen } from '../../lib/motion.js'
 import QuestionCard from '../../ui/QuestionCard.jsx'
 import { Level } from '../../ui/piles.jsx'
 
-// How long a mouse rests on a line before it opens, so crossing the post on the way to the card opens nothing
+// Hover delay, so moving the mouse across the post doesn't open every line
 const REST = 180
 
-// Where the pen line meets the card, measured from the top of its tab
+// Where the line meets the card, from the top of its tab
 const BESIDE_QUESTION = 92
 
 const LISTS = ['What you’ll do', 'What we’re looking for']
@@ -20,13 +20,11 @@ const watchWide = (onChange) => {
   return () => query.removeEventListener('change', onChange)
 }
 
-/** The words that give the question away, picked out of their line. */
 function Line({ line, clue }) {
   const [before, after] = line.split(clue)
   return <span>{before}<mark>{clue}</mark>{after}</span>
 }
 
-/** The question behind a line, with ways to begin the answer and what the interviewer makes of the one picked. */
 function Behind({ item, pick, onPick, next }) {
   const move = item.moves[pick]
   return (
@@ -57,7 +55,6 @@ function Behind({ item, pick, onPick, next }) {
   )
 }
 
-/** Draws a pen line from the open clue, under the rest of its line, to the card. */
 function usePenLine(open, isWide) {
   const box = useRef(null)
   const pen = useRef(null)
@@ -84,7 +81,6 @@ function usePenLine(open, isWide) {
   return { box, pen }
 }
 
-/** A job ad with the questions hiding in it. Open a line and it leads to its question. */
 export default function FromThePost({ job }) {
   const { ad, post } = job
   const [open, setOpen] = useState(0)
@@ -101,7 +97,7 @@ export default function FromThePost({ job }) {
   useEffect(() => whenSeen(box.current.querySelector('mark'), () => setSeen(true)), [box])
   useEffect(() => () => clearTimeout(resting.current), [])
 
-  // On a phone the card opens under its line while another one closes above. Keep the line under the finger.
+  // On mobile, keep the tapped line in place while the cards open and close
   useLayoutEffect(() => {
     if (!pressed.current) return
     const { line, top } = pressed.current
@@ -124,7 +120,7 @@ export default function FromThePost({ job }) {
     show(left)
     const line = box.current.querySelectorAll('.ad-line')[left]
     line.focus({ preventScroll: true })
-    // After the card has moved to its new line
+    // Wait for the card to move first
     if (!isWide) requestAnimationFrame(() => line.scrollIntoView({ block: 'start' }))
   }
 

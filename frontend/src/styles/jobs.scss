@@ -15,7 +15,6 @@
 .job-rows a > span { min-width: 0; > span:last-child { display: block; color: var(--ink-soft); } }
 .job-name strong { display: block; font: 500 1.1875rem/1.15 var(--text); overflow-wrap: anywhere; }
 .job-pile .strip { display: flex; flex-wrap: wrap; margin-bottom: 6px; }
-// Pointing at a job runs a thumb along its pile
 @media (hover: hover) { .job-rows a:is(:hover, :focus-visible) .slip { animation: riffle 360ms calc(var(--at) * 18ms) ease-in-out; } }
 @keyframes riffle { 40% { transform: translateY(-5px); } }
 .job-stage strong { display: block; }

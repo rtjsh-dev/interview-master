@@ -1,4 +1,3 @@
-/** Fills the new report form so people can try the app without their own documents. */
 export const SAMPLE_REPORT = {
   title: 'Full Stack Engineer',
   company: 'Example Co',

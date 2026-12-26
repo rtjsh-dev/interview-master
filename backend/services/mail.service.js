@@ -1,7 +1,7 @@
 const nodemailer = require("nodemailer")
 const HttpError = require("../utils/http-error.js")
 
-/** The settings that production can't do without. */
+// Required in production
 const MAIL_ENV = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "MAIL_FROM"]
 
 let transport
@@ -14,7 +14,7 @@ function getTransport() {
     host,
     port,
     secure,
-    // Passwords and codes never travel unencrypted, except to a mail server on this computer
+    // Always use TLS unless the mail server is local
     requireTLS: !secure && !["localhost", "127.0.0.1"].includes(host),
     auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
     connectionTimeout: 10_000,
@@ -47,10 +47,7 @@ const codeEmail = (code, minutes) => ({
 </body></html>`
 })
 
-/**
- * Sends a sign-in code. Without a mail server, which only development allows, it goes to the terminal instead.
- * Returns whether it was emailed.
- */
+// Returns false if there's no mail server and the code was printed in the terminal
 async function sendCode(email, code, minutes) {
   if (!process.env.SMTP_HOST && process.env.NODE_ENV !== "production") {
     console.log(`No SMTP_HOST in .env, so this code wasn't emailed. Code for ${email}: ${code}`)
@@ -61,7 +58,7 @@ async function sendCode(email, code, minutes) {
     return true
   } catch (error) {
     console.error("A code could not be emailed:", error.message)
-    // EENVELOPE means the address was refused. Anything else is a problem with the mail server or its settings.
+    // EENVELOPE means a bad address, anything else is a mail server problem
     throw error.code === "EENVELOPE"
       ? new HttpError(400, "We couldn't send an email to that address. Check it and try again.")
       : new HttpError(503, "We can't send emails right now. Please try again in a few minutes.")

@@ -34,7 +34,7 @@ export const routes = [
           { path: 'settings', lazy: page(() => import('./pages/Settings.jsx')), handle: named('Settings') }
         ]
       },
-      // Links from the first version of the app
+      // Old links from v1
       { path: '/interview/:reportId', Component: PageLoader, loader: ({ params }) => redirect(`/app/reports/${params.reportId}`) },
       { path: '*', lazy: page(() => import('./pages/NotFound.jsx')), handle: NOT_FOUND }
     ]

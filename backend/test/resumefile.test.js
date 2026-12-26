@@ -2,7 +2,7 @@ const { test, before, after, beforeEach, mock } = require("node:test")
 const assert = require("node:assert/strict")
 const { makePdf } = require("./helpers/pdf.js")
 
-// Needs a database of its own, which it empties. See verification.test.js.
+// Needs a test database, see verification.test.js
 const uri = process.env.TEST_MONGO_URI
 const skip = uri ? false : "TEST_MONGO_URI is not set"
 

@@ -47,7 +47,7 @@ function toUserResponse(user) {
   }
 }
 
-/** Older accounts may hold an email with capitals, so match both spellings. */
+// Older accounts may have capitals in the email, so check both
 const emailMatch = (email) => ({ $in: [...new Set([email, email.toLowerCase()])] })
 
 async function findCurrentUser(req) {
@@ -56,14 +56,12 @@ async function findCurrentUser(req) {
   return user
 }
 
-/** POST /api/auth/google: sign in or register with a Google Identity credential. */
 async function googleLogin(req, res) {
   const clientId = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID
   if (!clientId) throw new HttpError(500, "Google sign-in is not configured on the server.")
 
   let profile
   try {
-    // Verifies signature, expiry and that the token was issued for this client ID
     const ticket = await googleClient.verifyIdToken({ idToken: req.body.credential, audience: clientId })
     profile = ticket.getPayload()
   } catch (error) {
@@ -85,9 +83,8 @@ async function googleLogin(req, res) {
       emailVerified: true
     })
   } else if (!user.googleId) {
-    user.googleId = profile.sub // link to an existing email account
-    // Nobody has shown that this address was theirs, so whoever chose the password may not be its owner.
-    // The owner is here now, and can set a new one in Settings.
+    user.googleId = profile.sub
+    // The email was never verified, so the old password may not be theirs. They can set a new one in Settings.
     if (!user.emailVerified) user.password = undefined
     user.emailVerified = true
     user.name ||= profile.name
@@ -99,7 +96,6 @@ async function googleLogin(req, res) {
   res.json({ user: toUserResponse(user) })
 }
 
-/** POST /api/auth/register: emails a code. The account is made once the code comes back. */
 async function register(req, res) {
   const { username, email, password } = req.body
 
@@ -111,7 +107,6 @@ async function register(req, res) {
   res.status(202).json({ verification: await verification.start(email.toLowerCase(), { signUp }) })
 }
 
-/** POST /api/auth/verify: finishes a sign-up or login with the code that was emailed. */
 async function verify(req, res) {
   const { email, user: userId, signUp } = await verification.redeem(req.body.id, req.body.code)
 
@@ -120,7 +115,7 @@ async function verify(req, res) {
     user = await userModel.findByIdAndUpdate(userId, { emailVerified: true }, { returnDocument: "after" })
     if (!user) throw new HttpError(410, "That account no longer exists.")
   } else {
-    // Someone may have taken the username or address since the code was sent
+    // The username or email could have been taken since the code was sent
     if (await userModel.exists({ $or: [{ username: signUp.username }, { email: emailMatch(email) }] })) {
       throw new HttpError(409, "An account with that email or username already exists.")
     }
@@ -131,12 +126,10 @@ async function verify(req, res) {
   res.json({ message: "Signed in.", user: toUserResponse(user) })
 }
 
-/** POST /api/auth/verify/resend */
 async function resendCode(req, res) {
   res.json({ verification: await verification.resend(req.body.id) })
 }
 
-/** POST /api/auth/login: emails a code first if the address has never been confirmed. */
 async function login(req, res) {
   const { email, password } = req.body
   const user = await userModel.findOne({ email: emailMatch(email) })
@@ -148,7 +141,7 @@ async function login(req, res) {
     throw new HttpError(400, "Invalid email or password.")
   }
 
-  // Google has already confirmed the address of a linked account
+  // Google has already verified the email
   if (!user.emailVerified && !user.googleId) {
     return res.status(202).json({ verification: await verification.start(user.email, { user: user._id }) })
   }
@@ -157,7 +150,6 @@ async function login(req, res) {
   res.json({ message: "Signed in.", user: toUserResponse(user) })
 }
 
-/** POST /api/auth/logout: clears the cookie and blocks the token from being reused. */
 async function logout(req, res) {
   const { token } = req.cookies
   if (token) await tokenBlacklistModel.create({ token })
@@ -165,12 +157,10 @@ async function logout(req, res) {
   res.json({ message: "Signed out." })
 }
 
-/** GET /api/auth/get-me */
 async function getMe(req, res) {
   res.json({ user: toUserResponse(await findCurrentUser(req)) })
 }
 
-/** PATCH /api/auth/me */
 async function updateMe(req, res) {
   const user = await findCurrentUser(req)
   const { removeSavedResume, ...fields } = req.body
@@ -187,7 +177,6 @@ async function updateMe(req, res) {
   res.json({ message: "Saved.", user: toUserResponse(user) })
 }
 
-/** PUT /api/auth/password: change a password, or set the first one on a Google account. */
 async function changePassword(req, res) {
   const user = await findCurrentUser(req)
   const { currentPassword, newPassword } = req.body
@@ -201,7 +190,6 @@ async function changePassword(req, res) {
   res.json({ message: "Password updated.", user: toUserResponse(user) })
 }
 
-/** DELETE /api/auth/me: removes the account and everything it owns. */
 async function deleteMe(req, res) {
   const user = await findCurrentUser(req)
   if (req.body.confirmEmail.toLowerCase() !== user.email.toLowerCase()) {

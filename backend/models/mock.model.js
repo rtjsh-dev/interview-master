@@ -2,7 +2,7 @@ const mongoose = require("mongoose")
 
 const mockQuestionSchema = new mongoose.Schema({
   type: { type: String, enum: ["technical", "behavioral"], required: true },
-  // Position in the report's question list, used to update confidence after scoring
+  // Index in the report's question list
   sourceIndex: Number,
   question: { type: String, required: true },
   intention: String,
@@ -14,7 +14,6 @@ const mockQuestionSchema = new mongoose.Schema({
     verdict: String,
     strengths: [String],
     improvements: [String],
-    // Phrases from the answer, word for word, with a note on each
     marks: [{ _id: false, quote: String, kind: { type: String, enum: ["strong", "vague", "cut"] }, note: String }],
     betterAnswer: String
   }
@@ -29,7 +28,7 @@ const mockSessionSchema = new mongoose.Schema({
   focus: { type: String, enum: ["mixed", "technical", "behavioral"], default: "mixed" },
   questions: [mockQuestionSchema],
   status: { type: String, enum: ["active", "finished"], default: "active" },
-  // Average of the scored answers, 0 to 100
+  // Average score, 0 to 100
   score: Number,
   finishedAt: Date
 }, {

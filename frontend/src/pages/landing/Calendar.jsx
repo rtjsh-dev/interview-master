@@ -3,10 +3,9 @@ import { planFor } from './samples.js'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const CELLS = 21
-// Thursday of the third week, which leaves room for the longest plan
+// Thursday of week 3, leaves room for the longest plan
 const INTERVIEW = 17
 
-/** Three weeks with the interview at the end. The plan fills whatever days there are. Its heading goes beside the slider. */
 export default function Calendar({ children }) {
   const [days, setDays] = useState(7)
   const plan = planFor(days)

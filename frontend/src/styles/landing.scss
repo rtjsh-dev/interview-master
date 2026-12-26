@@ -41,7 +41,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .hero-deck .deck { animation: hover-in-place 5s ease-in-out infinite alternate; &:hover, &:focus-within { animation-play-state: paused; } }
 
-  // Cards stand up as they scroll into view and lie back as they leave, in both directions
   @supports (animation-timeline: view()) {
     .practice-answer, .calendar-days {
       animation: stand-up linear both, lie-back linear forwards;
@@ -79,7 +78,7 @@
   .hero-deck .qcard-face { min-height: 220px; }
 }
 
-// A job ad on paper, so it's the same white in both themes, and a pen line from it to the question
+// The ad stays white in both themes
 .post-head { display: grid; gap: 20px clamp(40px, 6vw, 96px); align-items: end; margin-bottom: clamp(36px, 4vw, 56px); }
 .xray { position: relative; display: grid; align-items: start; overflow-anchor: none; }
 .xray-card { container-type: inline-size; }
@@ -121,7 +120,7 @@
 .ad-line, .ad-plain { font-size: clamp(1.125rem, 1.15vw, 1.3125rem); line-height: 1.4; }
 .ad-plain { position: relative; padding: 6px 0 6px 36px; color: var(--soft); &::before { content: ''; position: absolute; top: 16px; left: 8px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; } }
 .ad-line {
-  // The night colors are too pale for white paper
+  // The dark theme colors are too pale on white
   --accent: #2563eb;
   --level-1: #b45309;
   --level-2: #2563eb;
@@ -186,7 +185,7 @@
   .post-head { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .xray { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(56px, 6vw, 112px); }
 }
-// On a phone the card opens inside the ad, under its line
+// On mobile the card opens inside the ad
 @media (max-width: 999.98px) {
   .ad .qcard { margin: 44px 0 20px; font-size: 1.0625rem; }
   .ad .qcard-face { color: var(--ink); }
@@ -211,7 +210,6 @@
 .own-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; margin-top: 20px; .lead { flex: 1 1 380px; } }
 @media (min-width: 1000px) {
   .own-panel { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-  // Lined up with the form above, so each line runs from the clue to its question
   .own-results {
     grid-column: 1 / -1;
     li { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(40px, 6vw, 96px); align-items: center; }
@@ -241,7 +239,6 @@
 .practice-next { margin-top: calc(clamp(8px, 2vw, 32px) * -1); display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; font-size: 1.125rem; }
 @media (min-width: 1000px) {
   .practice-head { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-  // The score stands beside the answer, so the notes can sit close to the words they're about
   .practice-result { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); .marked.has-notes .marked-line { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
   .practice-verdict { padding: 0 0 0 clamp(28px, 3vw, 56px); border-top: 0; border-left: 1px solid var(--line); }
 }
@@ -300,7 +297,7 @@ input[type='range'] {
 .faq-head .lead { margin-top: 12px; }
 .faq-mark { display: none; }
 .faq-list {
-  // The rows reach past the text on both sides, so a highlight has room around the words
+  // Wider than the text, so the hover background has some padding
   --side: 16px;
   margin: 28px calc(var(--side) * -1) 0;
   border-top: 1px solid var(--edge);
@@ -325,13 +322,13 @@ input[type='range'] {
 .faq details[open] summary svg { transform: rotate(180deg); }
 .faq details > div { min-height: 0; overflow: clip; }
 .faq details p { max-width: 38em; padding: 12px var(--side) 28px; font-size: 1.1875rem; }
-// Growing a grid row works in more browsers than growing to an automatic height
+// Works in more browsers than animating height: auto
 @media (prefers-reduced-motion: no-preference) {
   .faq details::details-content { display: grid; grid-template-rows: 0fr; height: auto; transition: grid-template-rows 200ms ease-out, content-visibility 200ms allow-discrete; }
   .faq details[open]::details-content { grid-template-rows: 1fr; }
 }
 @media (min-width: 1000px) {
-  // The heading shares its baseline with the first question, and stays while the answers scroll by
+  // The heading stays in view while the answers scroll
   .faq { display: grid; grid-template-columns: 5fr 7fr; gap: 40px; align-items: start; }
   .faq > .faq-head { position: sticky; top: 24px; padding-top: calc(41px - .86 * clamp(1.75rem, 2.6vw, 2.25rem)); }
   .faq-list { --side: 20px; margin: 0; }
@@ -349,7 +346,7 @@ input[type='range'] {
   .btn { min-height: 64px; padding-inline: 36px; font-size: 1.3125rem; }
 }
 
-// Sticks to the bottom of the window, and stops above the footer so it never covers the link there
+// Stops above the footer so it doesn't cover the link
 .to-top {
   position: sticky;
   z-index: 5;
@@ -371,7 +368,7 @@ input[type='range'] {
     opacity: 0;
     visibility: hidden;
     transform: translateY(16px);
-    // It stays visible until it has faded out
+    // Stay visible until the fade ends
     transition: opacity var(--settle), transform var(--settle), visibility 260ms, background-color var(--quick), color var(--quick);
     &:hover { background: var(--accent); color: var(--on-accent); svg { transform: translateY(-3px); } }
     &:active { transform: scale(.94); }

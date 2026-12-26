@@ -3,7 +3,7 @@ import { calm, whenSeen } from '../lib/motion.js'
 
 const DURATION = 800
 
-/** A number that counts up once it's in view. The real one is always there for screen readers, and holds the width. */
+// Screen readers always get the real number
 export default function CountUp({ value }) {
   const shown = useRef(null)
 

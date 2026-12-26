@@ -3,10 +3,8 @@ const activityModel = require("../models/activity.model.js")
 const DAY_MS = 24 * 60 * 60 * 1000
 const toDay = (date) => date.toISOString().slice(0, 10)
 
-/**
- * The user's own calendar day. The browser sends it because the server cannot know the
- * time zone; anything more than a day from the server's date is ignored.
- */
+// The browser sends its date because we don't know the user's time zone.
+// Ignored if it's more than a day off.
 function localDay(req) {
   const day = req.get("x-local-day")
   const now = Date.now()
@@ -14,7 +12,7 @@ function localDay(req) {
   return nearby.includes(day) ? day : nearby[1]
 }
 
-/** Records one unit of practice for today. Never fails the request it belongs to. */
+// Never fails the request it's part of
 async function recordActivity(req) {
   try {
     await activityModel.updateOne(
@@ -31,7 +29,7 @@ function shiftDay(day, offset) {
   return toDay(new Date(Date.parse(`${day}T00:00:00Z`) + offset * DAY_MS))
 }
 
-/** Consecutive active days ending today, or yesterday if today has no practice yet. */
+// Days in a row, ending today or yesterday
 function currentStreak(days, today) {
   const active = new Set(days)
   let cursor = active.has(today) ? today : shiftDay(today, -1)

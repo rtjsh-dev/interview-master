@@ -6,7 +6,6 @@ import SortButtons from '../../ui/SortButtons.jsx'
 import { Strip } from '../../ui/piles.jsx'
 import { deckFor } from './samples.js'
 
-/** A sample pile to sort by hand. Nothing here is saved. */
 export default function HeroDeck({ job, start }) {
   const cards = deckFor(job)
   const [sorted, setSorted] = useState([])
@@ -25,7 +24,7 @@ export default function HeroDeck({ job, start }) {
           </Deck>
           <div className="hero-ask">
             <p aria-live="polite"><span className="sr-only">{card.question} </span>Could you answer this one right now?</p>
-            {/* A shortcut for the Shaky button, which is what keyboards and screen readers use */}
+            {/* Mouse shortcut for Shaky, keyboards use the buttons */}
             <p className="hint" aria-hidden="true">Not sure? Press the card.</p>
           </div>
           <SortButtons onSort={onSort} />

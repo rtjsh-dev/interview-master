@@ -40,7 +40,6 @@ function Header({ start, user }) {
   )
 }
 
-/** One answer and what the interviewer made of it, then a better one. */
 function Attempts({ job }) {
   const [attempt, setAttempt] = useState(0)
   const answer = job.practice[attempt]

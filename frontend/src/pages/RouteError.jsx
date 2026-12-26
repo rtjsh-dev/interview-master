@@ -1,6 +1,6 @@
 import { ErrorState, Logo } from '../ui/basics.jsx'
 
-/** Shown when a page crashes or its code fails to load, for example after a new release. */
+// Also shown when a page's code fails to load after a new deploy
 export default function RouteError() {
   return (
     <main className="alone">

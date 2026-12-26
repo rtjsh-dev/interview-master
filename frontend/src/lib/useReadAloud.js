@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import api, { errorMessage } from './api.js'
 
-// Only one thing is read at a time, so what's being read lives here and not in a component
+// Shared, so only one question is read at a time
 let current = null
 
-/** Goes quiet, for example before the microphone starts. */
 export const stopReading = () => current?.abort()
 
-/** Reads with the browser's own voice. Resolves to false if it has none, as in Brave and Chrome on Linux. */
+// Returns false if the browser has no voices (Brave and Chrome on Linux)
 function readHere(text, signal, onStart) {
   const speech = window.speechSynthesis
   if (!speech?.getVoices().length) return Promise.resolve(false)
@@ -16,7 +15,7 @@ function readHere(text, signal, onStart) {
     words.onstart = onStart
     words.onend = () => resolve(true)
     words.onerror = () => resolve(false)
-    // This also keeps `words` in memory. Chrome can drop it halfway, and then onend never comes.
+    // This also keeps a reference to words. Without it Chrome can garbage collect it and onend never fires.
     signal.addEventListener('abort', () => {
       words.onerror = null
       speech.cancel()
@@ -26,7 +25,7 @@ function readHere(text, signal, onStart) {
   })
 }
 
-/** Plays the server's reading of the same words. */
+// Fallback: the server reads it
 async function playFrom(path, signal, onStart) {
   const { data } = await api.get(path, { responseType: 'blob', signal })
   const url = URL.createObjectURL(data)
@@ -46,11 +45,11 @@ async function playFrom(path, signal, onStart) {
   }
 }
 
-/** Reads `text` out loud. `path` is where the server reads the same text. `status` is idle, loading or reading. */
+// status: idle, loading or reading
 export function useReadAloud({ text, path, onError }) {
   const [status, setStatus] = useState('idle')
 
-  // A new question, or leaving the page. This also asks for the voices, which some browsers load late.
+  // Some browsers load voices late, so ask for them early
   useEffect(() => {
     window.speechSynthesis?.getVoices()
     return stopReading
@@ -69,7 +68,7 @@ export function useReadAloud({ text, path, onError }) {
       if (!await readHere(text, signal, onStart)) await playFrom(path, signal, onStart)
     } catch (failure) {
       if (signal.aborted) return
-      // The answer was meant to be sound, so the server's message arrives as a file too
+      // With responseType blob the error message is a blob too
       const body = failure.response?.data
       if (body instanceof Blob) failure.response.data = await body.text().then(JSON.parse).catch(() => null)
       onError(errorMessage(failure))

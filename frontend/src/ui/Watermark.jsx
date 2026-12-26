@@ -1,14 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { calm } from '../lib/motion.js'
 
-// The mark is a stack of flat slices set apart in depth. Slices near the front and back are thinner,
-// which rounds its edges, so it reads as solid when it turns.
+// Flat slices stacked to look 3D. The outer ones are thinner so the edges look rounded.
 const SLICES = Array.from({ length: 17 }, (_, index) => {
   const depth = (index / 16) * 2 - 1
   return { depth, thickness: (1 - (Math.abs(depth) * .97) ** 2.3) ** .45, shade: index / 16 }
 })
 
-// Standing still in its spot
 const STANDING = { rise: 0, nod: 6, turn: -24, lean: 6 }
 
 const swing = (screens) => ({
@@ -27,19 +25,18 @@ const pose = (screens, parked = 0) => {
 const clamp = (value) => Math.min(1, Math.max(0, value))
 const smooth = (value) => value * value * (3 - 2 * value)
 
-/** How far the mark should have moved to its spot, from 0 to 1, going by where the spot's section is in the window. */
+// 0 = floating behind the page, 1 = parked in the spot
 function parking(spot) {
-  // The spot isn't shown on narrow screens
+  // The spot is hidden on small screens
   if (!spot?.offsetHeight) return 0
   const screen = window.innerHeight
   const { top, bottom } = spot.closest('section').getBoundingClientRect()
-  // On a tall screen the section may still be in view at the end of the page, and the mark has to be back by then
+  // On tall screens it has to be back before the page ends
   const toGo = document.documentElement.scrollHeight - screen - window.scrollY
   const back = Math.max(screen * .1, bottom - toGo)
   return smooth(clamp((screen * .95 - top) / (screen * .5))) * smooth(clamp((bottom - back) / (screen * .35)))
 }
 
-/** The mark itself. With `parked` it stands as it does in its spot. */
 export function QuestionMark({ ref, parked = 0 }) {
   return (
     <div className="watermark-mark" ref={ref} style={{ transform: pose(0, parked) }}>
@@ -53,11 +50,8 @@ export function QuestionMark({ ref, parked = 0 }) {
   )
 }
 
-/**
- * A large question mark behind the page. It turns, rises and sinks as the page scrolls, easing to a stop.
- * Give it a `spot`, a ref to a place in one of the sections, and it shrinks into that place while the section
- * is being read, then comes back out. For people who prefer less movement it fades between the two instead.
- */
+// The big question mark behind the page. It turns on scroll and moves into spot while that section is in view.
+// With reduced motion it fades instead.
 export default function Watermark({ spot }) {
   const root = useRef(null)
   const mark = useRef(null)
@@ -102,7 +96,7 @@ export default function Watermark({ spot }) {
 
     if (still) update()
     else draw()
-    // Opening an answer or resizing the window moves the spot without scrolling
+    // Opening an answer or resizing also moves the spot
     const resized = new ResizeObserver(update)
     if (place) resized.observe(document.body)
     window.addEventListener('scroll', update, { passive: true })

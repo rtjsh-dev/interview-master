@@ -11,10 +11,10 @@ import { Crumbs, ErrorState, PageLoader } from '../../ui/basics.jsx'
 import { Level, Strip } from '../../ui/piles.jsx'
 
 function Round({ report, saveQuestion, onRestart }) {
-  // The order is fixed when the round starts, so sorting a card doesn't reshuffle the rest.
+  // Fixed at the start so cards don't reshuffle
   const [cards] = useState(() => allQuestions(report).sort((a, b) => a.confidence - b.confidence))
   const [sorted, setSorted] = useState([])
-  // Which side is up. Nothing until the card is first turned, so a new card doesn't arrive turning.
+  // Empty until the first flip, so a new card doesn't animate
   const [side, setSide] = useState()
   const open = side === 'back'
   const card = cards[sorted.length]
@@ -32,7 +32,7 @@ function Round({ report, saveQuestion, onRestart }) {
     if (!card) return undefined
     const onKey = (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return
-      // A focused button already handles Space itself.
+      // A focused button already handles Space
       if (event.key === ' ' && !event.target.closest('button, a')) {
         event.preventDefault()
         turn()

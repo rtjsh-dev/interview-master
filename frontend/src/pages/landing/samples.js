@@ -1,10 +1,6 @@
-/**
- * Made-up jobs for the landing page. `ad` is what's around the post: `more` holds lines with nothing behind
- * them, for each of its two lists. Each line of `post` leads to a question, and `clue` is the part that gives
- * it away. `moves` are ways to begin an answer, each with how ready it sounds and what the interviewer thinks.
- * `practice` is one question answered twice, marked the way the app marks a mock interview. `changed` is what
- * the second answer did better.
- */
+// Made-up jobs for the landing page.
+// clue is the part of a line that gives the question away, moves are ways to start the answer.
+// practice is one question answered twice, changed is what the second answer did better.
 export const JOBS = [
   {
     id: 'backend',
@@ -265,7 +261,6 @@ export const JOBS = [
   }
 ]
 
-/** Asked in nearly every interview, whatever the job. */
 const OPENERS = [
   { type: 'behavioral', question: 'Tell me about yourself.' },
   { type: 'behavioral', question: 'Why are you leaving your job?' }
@@ -276,7 +271,7 @@ export function deckFor(job) {
   return [first, OPENERS[0], second, ...rest, OPENERS[1]]
 }
 
-/** In the order you'd do them. `from` is the shortest plan that still has room for the item. */
+// from is the shortest plan that includes the item
 const PLAN = [
   { from: 2, focus: 'Your opener, out loud' },
   { from: 3, focus: 'The biggest gap in your resume' },

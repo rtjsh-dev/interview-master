@@ -1,4 +1,4 @@
-/** An error whose message is safe to show to the client. */
+// The message is safe to show to users
 class HttpError extends Error {
   constructor(status, message) {
     super(message)

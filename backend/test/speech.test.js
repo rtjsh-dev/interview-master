@@ -1,7 +1,7 @@
 const { test, before, after, beforeEach, mock } = require("node:test")
 const assert = require("node:assert/strict")
 
-// Needs a database of its own, which it empties. See verification.test.js.
+// Needs a test database, see verification.test.js
 const uri = process.env.TEST_MONGO_URI
 const skip = uri ? false : "TEST_MONGO_URI is not set"
 
@@ -40,7 +40,7 @@ const listen = (user, index) => fetch(
 
 before(async () => {
   if (!uri) return
-  // The test files run at the same time, so each has its own database
+  // Test files run in parallel, so each one uses its own database
   const address = new URL(uri)
   address.pathname += "_speech"
   await mongoose.connect(address.href)

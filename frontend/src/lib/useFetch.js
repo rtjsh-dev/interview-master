@@ -3,7 +3,7 @@ import api, { errorMessage } from './api.js'
 
 const EMPTY = { path: null, data: null, error: null }
 
-/** Loads `path` and keeps its `data`. `setData` applies local changes without refetching. */
+// setData changes the data without refetching
 export function useFetch(path) {
   const [state, setState] = useState(EMPTY)
   const [attempt, setAttempt] = useState(0)

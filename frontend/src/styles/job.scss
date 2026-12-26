@@ -1,6 +1,6 @@
 .job-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px 40px; margin-bottom: 36px; > div:first-child { flex: 1 1 380px; } .facts { margin-top: 14px; font-size: 1.1875rem; } }
 
-// The report is a folder: its sections are dividers along the top edge
+// Report tabs
 
 .folder-tabs { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .folder-tabs button {
@@ -11,7 +11,7 @@
   background: var(--well);
   font-weight: 500;
   white-space: nowrap;
-  // Tucked in until it's the open one. Clipped rather than moved, because this row scrolls.
+  // Clipped instead of moved, because this row scrolls
   clip-path: inset(6px 0 0 round 14px 14px 0 0);
   transition: background-color var(--quick), clip-path var(--settle);
   &:hover { color: var(--accent-hover); clip-path: inset(2px 0 0 round 14px 14px 0 0); }
@@ -93,7 +93,7 @@
 .round-progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; width: min(100%, 720px); font-weight: 600; font-variant-numeric: tabular-nums; .strip { flex-wrap: wrap; } }
 .round .deck { width: min(100%, 720px); padding-bottom: 28px; }
 .round .qcard-face { min-height: 320px; align-content: center; padding: clamp(24px, 5cqi, 48px); }
-// Only the face turns, and the rest of the pile stays put
+// Only flip the front card
 .deck-top .qcard[data-side='back'] .qcard-face { animation: turn-over 420ms cubic-bezier(.2, .8, .2, 1); --turn: -88deg; }
 .deck-top .qcard[data-side='front'] .qcard-face { animation: turn-back 420ms cubic-bezier(.2, .8, .2, 1); --turn: 88deg; }
 @keyframes turn-over { from { transform: perspective(1400px) rotateX(var(--turn)); } }

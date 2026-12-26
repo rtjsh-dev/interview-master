@@ -2,10 +2,7 @@ const mongoose = require("mongoose")
 
 const APPLICATION_STATUSES = ["saved", "applied", "interviewing", "offer", "closed"]
 
-/**
- * The AI writes question, intention, answer, topic and difficulty.
- * The candidate adds confidence, bookmarked and note while practicing.
- */
+// The AI writes the question fields. The user adds confidence, bookmarked and note.
 const questionSchema = new mongoose.Schema({
   question: { type: String, required: [true, "Question is required."] },
   intention: { type: String, required: [true, "Intention is required."] },
@@ -52,11 +49,11 @@ const interviewReportSchema = new mongoose.Schema({
   title: { type: String, required: [true, "Job title is required."] },
   company: { type: String, default: "" },
   status: { type: String, enum: APPLICATION_STATUSES, default: "saved" },
-  // Calendar date as YYYY-MM-DD, so it never shifts between time zones
+  // YYYY-MM-DD string, so time zones can't shift it
   interviewDate: { type: String, default: "" },
 
   jobDescription: { type: String, required: [true, "Job description is required."] },
-  // The text read from the resume, and the PDF it came from when one was uploaded
+  // Resume text, plus the PDF if one was uploaded
   resume: String,
   resumeName: String,
   resumeFile: { type: mongoose.Schema.Types.ObjectId, ref: "resumeFile" },

@@ -6,7 +6,7 @@ export function Dialog({ title, onClose, isWide, children }) {
   const ref = useRef(null)
   const titleId = useId()
 
-  // A layout effect closes the dialog while it's still on the page, which hands focus back to its opener
+  // Layout effect, so focus goes back to the button that opened it
   useLayoutEffect(() => {
     const dialog = ref.current
     dialog.showModal()
@@ -47,7 +47,6 @@ export function ConfirmDialog({ title, children, confirmLabel, keepLabel = 'Canc
   )
 }
 
-/** Actions that don't need a button of their own. Closes on Escape, on a choice, or when focus leaves. */
 export function Menu({ label, items }) {
   const [open, setOpen] = useState(false)
   const button = useRef(null)
@@ -71,7 +70,7 @@ export function Menu({ label, items }) {
                 type="button"
                 className={danger ? 'is-danger' : undefined}
                 onClick={() => {
-                  // Back to the button first, so a dialog knows where to return focus
+                  // Focus the button first, so the dialog can return focus to it
                   button.current.focus()
                   setOpen(false)
                   onSelect()

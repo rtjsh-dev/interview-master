@@ -28,7 +28,6 @@ const STATES = [
 
 const LEVELS = [1, 2, 3].map((level) => ({ id: level, label: CONFIDENCE[level], icon: <Level value={level} /> }))
 
-/** The question being worked on, with everything you'd want beside it. */
 function Open({ item, saveQuestion }) {
   const [note, setNote] = useState(item.note || '')
   const save = (changes) => saveQuestion(item.type, item.index, changes)
@@ -92,10 +91,7 @@ function AddDialog({ reportId, onAdded, onClose }) {
   )
 }
 
-/**
- * The list and, beside it, the open question. On a narrow screen only one of them shows, and the open
- * question is part of the address, so the browser's back button returns to the list.
- */
+// On mobile only the list or the question is shown. The open question is in the URL so Back works.
 export default function Questions({ report, setReport, saveQuestion }) {
   const [params, setParams] = useSearchParams()
   const [type, setType] = useState('all')
@@ -115,7 +111,7 @@ export default function Questions({ report, setReport, saveQuestion }) {
 
   const show = (id) => setParams(id ? { tab: 'questions', open: id } : { tab: 'questions' }, { preventScrollReset: true, replace: Boolean(openId && id) })
 
-  // Only when a question was picked, so opening the tab doesn't move the page
+  // Only when a question was picked, not when the tab opens
   useEffect(() => {
     if (!openId || !card.current) return
     const { top } = card.current.getBoundingClientRect()

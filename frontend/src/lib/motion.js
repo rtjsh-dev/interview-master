@@ -2,10 +2,9 @@ import { useLayoutEffect, useRef } from 'react'
 
 const EASE = 'cubic-bezier(.2, .8, .2, 1)'
 
-/** Whether the person asked their device for less movement. The stylesheets check this for themselves. */
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Runs `onSeen` once, when `element` has scrolled a little way into view. Returns a function that stops waiting. */
+// Calls onSeen once when the element scrolls into view
 export function whenSeen(element, onSeen) {
   const observer = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return
@@ -16,14 +15,14 @@ export function whenSeen(element, onSeen) {
   return () => observer.disconnect()
 }
 
-/** Puts the box of the item matching `selector` on its container, for `.glide` to draw a highlight there. */
+// Saves the item's position as CSS variables for .glide
 function place(box, selector, canGlide) {
   const item = box.querySelector(selector)
   const wasPlaced = 'placed' in box.dataset
   box.toggleAttribute('data-placed', Boolean(item))
   if (!item) return
 
-  // Offsets, not getBoundingClientRect, because the container itself can be tilted or on the move
+  // getBoundingClientRect is wrong while the container is tilted or moving
   let x = 0
   let y = 0
   for (let node = item; node && node !== box; node = node.offsetParent) {
@@ -37,14 +36,13 @@ function place(box, selector, canGlide) {
   box.style.setProperty('--h', `${item.offsetHeight}px`)
 }
 
-/** One highlight that slides to whichever item is selected. Give the ref to an element with the class `glide`. */
+// Slides one highlight to the selected item. The container needs the glide class.
 export function useGlide(selector, value) {
   const box = useRef(null)
 
   useLayoutEffect(() => place(box.current, selector, true), [selector, value])
 
-  // A resize or a late font moves the items, and then the highlight just follows. A layout effect stops
-  // watching before the page goes, where a plain effect could be told of one last resize with nothing left.
+  // Follow resizes and late fonts. It has to be a layout effect: useEffect cleaned up too late and threw an error.
   useLayoutEffect(() => {
     const observer = new ResizeObserver(() => place(box.current, selector, false))
     for (const element of [box.current, ...box.current.children]) observer.observe(element)
@@ -54,18 +52,15 @@ export function useGlide(selector, value) {
   return box
 }
 
-/**
- * Slides the items of a list to their new places when it's sorted, filtered or changed. Give `list` to
- * the container, and `data-key` to each item. After `forget(key)` an item appears in its new place
- * instead of travelling there.
- */
+// Animates list items when their order changes. Each item needs a data-key.
+// forget(key) skips the animation for one item.
 export function useShuffle() {
   const list = useRef(null)
   const last = useRef(null)
 
   useLayoutEffect(() => {
     const box = list.current
-    // Hidden, for example behind the open question on a phone. It comes back as it was.
+    // The list is hidden, e.g. behind the open question on mobile
     if (box && !box.offsetParent) return
     const width = box?.offsetWidth
     const before = last.current?.width === width && !calm() ? last.current.places : null
@@ -81,7 +76,7 @@ export function useShuffle() {
       if (before && !old) {
         run = item.animate({ opacity: [0, 1], scale: [.97, 1] }, { duration: 220, easing: EASE })
       } else if (old && (old.x !== x || old.y !== y)) {
-        // Interrupted halfway, it carries on from where it was
+        // If interrupted, continue from where it is now
         const now = run?.playState === 'running' ? new DOMMatrix(getComputedStyle(item).transform) : { e: 0, f: 0 }
         run?.cancel()
         run = item.animate(

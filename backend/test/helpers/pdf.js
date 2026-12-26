@@ -1,4 +1,4 @@
-/** A small real PDF holding `text`, padded to `size` bytes when that's given. */
+// Builds a small valid PDF, padded to size bytes if given
 function makePdf(text, size = 0) {
   const build = (padding) => {
     const lines = text.match(/.{1,80}/g).map((line) => `(${line}) Tj T*`).join("\n")

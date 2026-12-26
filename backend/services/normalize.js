@@ -1,8 +1,5 @@
-/**
- * Repairs the ways Gemini has been seen to drift from the requested report shape:
- * snake_case keys, fields serialised inside one string, and split question objects.
- * It only rearranges what the model wrote. Missing text stays missing and fails validation.
- */
+// Gemini sometimes returns snake_case keys, fields merged into one string or split questions.
+// This fixes the shape but never adds missing text.
 
 const cleanString = (value) => typeof value === "string" ? value.trim() : ""
 const cleanList = (value) => Array.isArray(value) ? value.map(cleanString).filter(Boolean) : []
@@ -14,7 +11,7 @@ function extractFragments(text) {
   const fragments = {}
   if (typeof text !== "string") return fragments
 
-  // Matches payloads such as: question": "...", "intention": "...", "answer": "..."
+  // Matches strings like: question": "...", "intention": "...", "answer": "..."
   const pattern = /(?:^|[,{])\s*"?([a-zA-Z_]+)"?\s*:\s*"((?:[^"\\]|\\.)*)"/g
   for (const [, rawKey, rawValue] of text.matchAll(pattern)) {
     const key = rawKey.toLowerCase()
@@ -54,7 +51,7 @@ function normalizeQuestions(questions, intentions = [], answers = []) {
       answer = fragments.answer || answer
     }
 
-    // An object with no question continues the one before it.
+    // No question here, so it belongs to the previous one
     const previous = normalized.at(-1)
     if (!question && previous) {
       previous.intention ||= intention
@@ -132,10 +129,7 @@ function normalizeReport(raw) {
   }
 }
 
-/**
- * Keeps the marks whose quote really appears in the answer, in reading order and without overlaps.
- * The quote is stored as the candidate wrote it, so the page can find and highlight it.
- */
+// Keeps marks whose quote is really in the answer, in order and without overlaps
 function matchMarks(answer, marks) {
   const text = answer.toLowerCase()
   let end = 0
