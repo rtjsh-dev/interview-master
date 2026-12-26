@@ -7,9 +7,10 @@ import { checkJobPost, readDraft, writeDraft } from '../lib/draft.js'
 import { formatDate, formatSeconds, today } from '../lib/format.js'
 import { SAMPLE_REPORT } from '../lib/sample.js'
 import { Check, Choice, ErrorSummary, Field } from '../ui/forms.jsx'
+import ResumeViewer from '../ui/ResumeViewer.jsx'
 
 const STEPS = ['The job', 'Your resume', 'About you']
-const MAX_FILE_BYTES = 3 * 1024 * 1024
+const MAX_FILE_BYTES = 1024 * 1024
 const MIN_RESUME_LENGTH = 100
 
 function checkStep(step, form) {
@@ -53,6 +54,7 @@ function Writing({ title }) {
 function ResumeStep({ form, set, errors, savedResume }) {
   const [dragging, setDragging] = useState(false)
   const [fileError, setFileError] = useState('')
+  const [viewing, setViewing] = useState(false)
   const error = fileError || errors.resume
 
   const pickFile = (file) => {
@@ -60,12 +62,14 @@ function ResumeStep({ form, set, errors, savedResume }) {
     if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
       setFileError('That file isn’t a PDF. Export your resume as a PDF, or paste the text.')
     } else if (file.size > MAX_FILE_BYTES) {
-      setFileError('That PDF is larger than 3 MB. Export a smaller one, or paste the text.')
+      setFileError('That PDF is larger than 1 MB. Export a smaller one, or paste the text.')
     } else {
       setFileError('')
       set({ file })
     }
   }
+
+  const viewButton = <button type="button" className="btn btn-line" onClick={() => setViewing(true)}>View resume</button>
 
   const options = [
     ...(savedResume ? [{ id: 'saved', label: 'Use saved' }] : []),
@@ -85,7 +89,7 @@ function ResumeStep({ form, set, errors, savedResume }) {
         }}
       />
       {form.source === 'saved' && (
-        <p className="saved-resume"><FileCheck2 size={28} aria-hidden="true" /><span><strong>{savedResume.name}</strong>Saved {formatDate(savedResume.savedAt)}</span></p>
+        <div className="saved-resume"><FileCheck2 size={28} aria-hidden="true" /><p><strong>{savedResume.name}</strong>Saved {formatDate(savedResume.savedAt)}</p>{viewButton}</div>
       )}
       {form.source === 'upload' && (
         <div className={`dropzone${dragging ? ' is-dragging' : ''}${form.file ? ' has-file' : ''}`}>
@@ -102,15 +106,17 @@ function ResumeStep({ form, set, errors, savedResume }) {
           />
           {form.file ? <FileCheck2 size={36} aria-hidden="true" /> : <FileUp size={36} aria-hidden="true" />}
           <label htmlFor="resume">{form.file ? form.file.name : 'Choose a PDF or drop it here'}</label>
-          <p className="hint" id="resume-hint">{form.file ? 'Click to choose a different file' : 'Up to 3 MB'}</p>
+          <p className="hint" id="resume-hint">{form.file ? 'Click to choose a different file' : 'Up to 1 MB'}</p>
         </div>
       )}
+      {form.source === 'upload' && form.file && <div className="actions">{viewButton}</div>}
       {form.source === 'text' && (
         <Field label="Resume text" id="resumeText" error={errors.resumeText}>
           <textarea rows={14} maxLength={40000} value={form.resumeText} onChange={(event) => set({ resumeText: event.target.value })} />
         </Field>
       )}
       {form.source === 'upload' && error && <p className="field-error" id="resume-error" role="alert">{error}</p>}
+      {viewing && <ResumeViewer {...(form.source === 'saved' ? { path: '/interview/resume/saved' } : { file: form.file })} onClose={() => setViewing(false)} />}
     </>
   )
 }

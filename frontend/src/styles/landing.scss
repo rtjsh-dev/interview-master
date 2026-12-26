@@ -54,7 +54,7 @@
 @keyframes stand-up { from { opacity: .2; transform: perspective(1200px) translateY(90px) rotateX(-22deg) scale(.92); } }
 @keyframes lie-back { to { opacity: .6; transform: perspective(1200px) rotateX(16deg) scale(.94); } }
 @keyframes spread { from { transform: none; } }
-.hero-ask { font-weight: 600; }
+.hero-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; > p:first-child { font-weight: 600; } }
 .hero-strip { display: flex; align-items: center; gap: 14px; }
 .hero-strip .slip { width: 22px; height: 14px; }
 .hero-sorted {
@@ -199,7 +199,7 @@
 }
 
 .landing > .own { padding-top: 0; }
-.own-panel { display: grid; gap: 32px clamp(40px, 6vw, 96px); padding: clamp(24px, 4vw, 56px); border-radius: var(--radius-field); background: var(--field); }
+.own-panel { display: grid; gap: 32px clamp(40px, 6vw, 96px); padding: clamp(24px, 4vw, 56px); border-radius: var(--radius-field); background: var(--field-clear); }
 .own-head .lead { margin-top: 20px; }
 .own form { display: grid; gap: 16px; }
 .own-failure { display: grid; gap: 12px; justify-items: start; }
@@ -222,7 +222,7 @@
 
 .practice-inner { display: grid; gap: clamp(40px, 5vw, 72px); }
 .practice-head { display: grid; gap: 24px clamp(40px, 6vw, 96px); align-items: end; }
-.practice-answer { padding: clamp(24px, 4vw, 48px); border-radius: var(--radius-field); background: var(--field); }
+.practice-answer { padding: clamp(24px, 4vw, 48px); border-radius: var(--radius-field); background: var(--field-clear); }
 .practice-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px 40px; margin-bottom: 32px; }
 .practice-question { flex: 1 1 420px; max-width: 18em; font: 500 clamp(1.312rem, 1.984vw, 1.875rem)/1.15 var(--text); text-wrap: balance; }
 .practice .marked { font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); }
@@ -347,6 +347,38 @@ input[type='range'] {
   h2 { max-width: 10em; font-size: clamp(2.5rem, 5.4vw, 4.5rem); line-height: 1.08; }
   .lead { margin: 24px 0 36px; font-size: clamp(1.1875rem, 1.5vw, 1.375rem); }
   .btn { min-height: 64px; padding-inline: 36px; font-size: 1.3125rem; }
+}
+
+// Sticks to the bottom of the window, and stops above the footer so it never covers the link there
+.to-top {
+  position: sticky;
+  z-index: 5;
+  bottom: 24px;
+  display: flex;
+  justify-content: flex-end;
+  height: 48px;
+  margin: -72px clamp(16px, 2vw, 32px) 24px;
+  pointer-events: none;
+  button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--sheet);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--edge), 0 6px 18px rgb(15 23 42 / .16);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(16px);
+    // It stays visible until it has faded out
+    transition: opacity var(--settle), transform var(--settle), visibility 260ms, background-color var(--quick), color var(--quick);
+    &:hover { background: var(--accent); color: var(--on-accent); svg { transform: translateY(-3px); } }
+    &:active { transform: scale(.94); }
+    &:focus-visible { border-radius: 50%; }
+  }
+  svg { transition: transform var(--settle); }
+  &.is-shown button { opacity: 1; visibility: visible; pointer-events: auto; &:not(:active) { transform: none; } }
 }
 
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 32px clamp(20px, 6vw, 96px); }

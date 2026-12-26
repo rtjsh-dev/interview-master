@@ -20,10 +20,14 @@ export default function HeroDeck({ job, start }) {
     <div className="hero-deck">
       {card ? (
         <>
-          <Deck card={card} last={sorted.at(-1)} turn={sorted.length} onSort={onSort}>
+          <Deck card={card} last={sorted.at(-1)} turn={sorted.length} onSort={onSort} onTap={() => onSort(1)}>
             {(item, leaving) => <QuestionCard {...item} under={leaving ? 0 : cards.length - sorted.length - 1} />}
           </Deck>
-          <p className="hero-ask" aria-live="polite"><span className="sr-only">{card.question} </span>Could you answer this one right now?</p>
+          <div className="hero-ask">
+            <p aria-live="polite"><span className="sr-only">{card.question} </span>Could you answer this one right now?</p>
+            {/* A shortcut for the Shaky button, which is what keyboards and screen readers use */}
+            <p className="hint" aria-hidden="true">Not sure? Press the card.</p>
+          </div>
           <SortButtons onSort={onSort} />
         </>
       ) : (

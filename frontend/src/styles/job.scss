@@ -83,7 +83,8 @@
 
 .documents { display: grid; gap: 56px clamp(40px, 5vw, 80px); align-items: start; }
 .documents-letter { display: grid; gap: 20px; min-width: 0; .section-head { align-items: center; margin: 0; } textarea { padding: 24px; line-height: 1.65; } }
-.documents-resume { display: grid; gap: 16px; justify-items: start; }
+.documents-side { display: grid; gap: 48px; }
+.documents-resume { display: grid; gap: 16px; justify-items: start; strong { overflow-wrap: anywhere; } }
 @media (min-width: 1000px) { .documents { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); } }
 
 // Flashcards

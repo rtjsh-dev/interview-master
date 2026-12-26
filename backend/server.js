@@ -1,8 +1,11 @@
 require("dotenv").config()
 const app = require("./src/app.js")
 const connectToDB = require("./src/config/database.js")
+const { MAIL_ENV } = require("./services/mail.service.js")
 
 const REQUIRED_ENV = ["MONGO_URI", "JWT_SECRET", "GOOGLE_GENAI_API_KEY"]
+// Without these nobody could sign up or confirm their email. In development the codes are printed here instead.
+if (process.env.NODE_ENV === "production") REQUIRED_ENV.push(...MAIL_ENV)
 const missing = REQUIRED_ENV.filter((name) => !process.env[name])
 if (missing.length) {
   console.error(`Missing required environment variables: ${missing.join(", ")}`)

@@ -27,6 +27,15 @@ authRouter.post("/login", authLimit, validateBody(z.object({
   email, password: z.string("Please enter your password.").min(1, "Please enter your password.")
 })), authController.login)
 
+const verificationId = z.uuid("Go back and enter your details again.")
+
+authRouter.post("/verify", authLimit, validateBody(z.object({
+  id: verificationId,
+  code: z.string("Please enter the code.").trim().regex(/^\d{6}$/, "The code has 6 digits.")
+})), authController.verify)
+
+authRouter.post("/verify/resend", authLimit, validateBody(z.object({ id: verificationId })), authController.resendCode)
+
 authRouter.post("/logout", authController.logout)
 
 authRouter.get("/get-me", authUser, authController.getMe)

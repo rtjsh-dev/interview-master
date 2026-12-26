@@ -6,6 +6,9 @@ const tokenBlacklistModel = require("../models/blacklist.model")
 const interviewReportModel = require("../models/interviewreport.model.js")
 const mockSessionModel = require("../models/mock.model.js")
 const activityModel = require("../models/activity.model.js")
+const resumeFileModel = require("../models/resumefile.model.js")
+const { dropUnusedFile } = require("../services/resumefile.service.js")
+const verification = require("../services/verification.service.js")
 const HttpError = require("../utils/http-error.js")
 
 const googleClient = new OAuth2Client()
@@ -79,9 +82,14 @@ async function googleLogin(req, res) {
       email: profile.email,
       name: profile.name,
       avatar: profile.picture,
+      emailVerified: true
     })
   } else if (!user.googleId) {
     user.googleId = profile.sub // link to an existing email account
+    // Nobody has shown that this address was theirs, so whoever chose the password may not be its owner.
+    // The owner is here now, and can set a new one in Settings.
+    if (!user.emailVerified) user.password = undefined
+    user.emailVerified = true
     user.name ||= profile.name
     user.avatar ||= profile.picture
     await user.save()
@@ -91,7 +99,7 @@ async function googleLogin(req, res) {
   res.json({ user: toUserResponse(user) })
 }
 
-/** POST /api/auth/register */
+/** POST /api/auth/register: emails a code. The account is made once the code comes back. */
 async function register(req, res) {
   const { username, email, password } = req.body
 
@@ -99,17 +107,36 @@ async function register(req, res) {
     throw new HttpError(409, "An account with that email or username already exists.")
   }
 
-  const user = await userModel.create({
-    username,
-    email: email.toLowerCase(),
-    password: await bcrypt.hash(password, 10)
-  })
-
-  startSession(res, user)
-  res.status(201).json({ message: "Account created.", user: toUserResponse(user) })
+  const signUp = { username, password: await bcrypt.hash(password, 10) }
+  res.status(202).json({ verification: await verification.start(email.toLowerCase(), { signUp }) })
 }
 
-/** POST /api/auth/login */
+/** POST /api/auth/verify: finishes a sign-up or login with the code that was emailed. */
+async function verify(req, res) {
+  const { email, user: userId, signUp } = await verification.redeem(req.body.id, req.body.code)
+
+  let user
+  if (userId) {
+    user = await userModel.findByIdAndUpdate(userId, { emailVerified: true }, { returnDocument: "after" })
+    if (!user) throw new HttpError(410, "That account no longer exists.")
+  } else {
+    // Someone may have taken the username or address since the code was sent
+    if (await userModel.exists({ $or: [{ username: signUp.username }, { email: emailMatch(email) }] })) {
+      throw new HttpError(409, "An account with that email or username already exists.")
+    }
+    user = await userModel.create({ username: signUp.username, email, password: signUp.password, emailVerified: true })
+  }
+
+  startSession(res, user)
+  res.json({ message: "Signed in.", user: toUserResponse(user) })
+}
+
+/** POST /api/auth/verify/resend */
+async function resendCode(req, res) {
+  res.json({ verification: await verification.resend(req.body.id) })
+}
+
+/** POST /api/auth/login: emails a code first if the address has never been confirmed. */
 async function login(req, res) {
   const { email, password } = req.body
   const user = await userModel.findOne({ email: emailMatch(email) })
@@ -119,6 +146,11 @@ async function login(req, res) {
   }
   if (!user || !(await bcrypt.compare(password, user.password))) {
     throw new HttpError(400, "Invalid email or password.")
+  }
+
+  // Google has already confirmed the address of a linked account
+  if (!user.emailVerified && !user.googleId) {
+    return res.status(202).json({ verification: await verification.start(user.email, { user: user._id }) })
   }
 
   startSession(res, user)
@@ -147,8 +179,10 @@ async function updateMe(req, res) {
     throw new HttpError(409, "That username is taken.")
   }
   user.set(fields)
+  const removed = removeSavedResume && user.savedResume?.file
   if (removeSavedResume) user.savedResume = undefined
   await user.save()
+  if (removed) await dropUnusedFile(user._id, removed)
 
   res.json({ message: "Saved.", user: toUserResponse(user) })
 }
@@ -177,7 +211,8 @@ async function deleteMe(req, res) {
   await Promise.all([
     interviewReportModel.deleteMany({ user: user._id }),
     mockSessionModel.deleteMany({ user: user._id }),
-    activityModel.deleteMany({ user: user._id })
+    activityModel.deleteMany({ user: user._id }),
+    resumeFileModel.deleteMany({ user: user._id })
   ])
   await user.deleteOne()
   await tokenBlacklistModel.create({ token: req.cookies.token })
@@ -186,4 +221,4 @@ async function deleteMe(req, res) {
   res.json({ message: "Your account and all its data have been deleted." })
 }
 
-module.exports = { googleLogin, register, login, logout, getMe, updateMe, changePassword, deleteMe }
+module.exports = { googleLogin, register, login, verify, resendCode, logout, getMe, updateMe, changePassword, deleteMe }

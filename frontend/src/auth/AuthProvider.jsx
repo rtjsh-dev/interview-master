@@ -26,8 +26,11 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => {
     const signIn = async (path, body) => {
       const { data } = await api.post(path, body)
+      // The address has to be confirmed first, with a code that was just emailed
+      if (data.verification) return { ...data.verification, sentAt: Date.now() }
       setUser(data.user)
       setStatus('ready')
+      return null
     }
     const leave = () => {
       try {
@@ -51,6 +54,8 @@ export function AuthProvider({ children }) {
       },
       login: (body) => signIn('/auth/login', body),
       register: (body) => signIn('/auth/register', body),
+      verify: (body) => signIn('/auth/verify', body),
+      resendCode: (id) => signIn('/auth/verify/resend', { id }),
       googleLogin: (credential) => signIn('/auth/google', { credential }),
       logout: async () => {
         await api.post('/auth/logout')

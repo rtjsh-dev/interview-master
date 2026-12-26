@@ -11,6 +11,9 @@ const userSchema = new mongoose.Schema({
     unique: [true, "Account already exist with this email address."],
     required: true
   },
+  // Set once a code sent to the address has been typed in, or Google has vouched for it.
+  // Accounts from before codes existed don't have it, and are asked for one at their next login.
+  emailVerified: { type: Boolean, default: false },
   password: {
     type: String,
     required: false
@@ -27,6 +30,8 @@ const userSchema = new mongoose.Schema({
   savedResume: {
     name: String,
     text: String,
+    // The PDF itself, when one was uploaded
+    file: { type: mongoose.Schema.Types.ObjectId, ref: "resumeFile" },
     savedAt: Date
   }
 })

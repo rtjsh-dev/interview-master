@@ -208,6 +208,10 @@ select {
   &::backdrop { background: rgb(10 14 18 / .55); }
   &[open] { animation: rise var(--settle); &::backdrop { animation: appear 200ms ease-out; } }
 }
+.dialog.is-wide { width: min(960px, calc(100vw - 32px)); h2 { overflow-wrap: anywhere; } }
+.resume-page { width: 100%; height: max(260px, calc(100dvh - 250px)); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--well); }
+.resume-text { max-height: max(260px, calc(100dvh - 300px)); padding: 20px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-control); white-space: pre-wrap; overflow-wrap: anywhere; }
+.resume-loading { display: flex; align-items: center; gap: 12px; min-height: 260px; }
 .dialog-body {
   display: grid;
   gap: 24px;

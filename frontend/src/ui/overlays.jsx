@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Ellipsis, X } from 'lucide-react'
 import { Spinner } from './basics.jsx'
 
-export function Dialog({ title, onClose, children }) {
+export function Dialog({ title, onClose, isWide, children }) {
   const ref = useRef(null)
   const titleId = useId()
 
@@ -16,7 +16,7 @@ export function Dialog({ title, onClose, children }) {
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={isWide ? 'dialog is-wide' : 'dialog'}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()

@@ -12,14 +12,14 @@ Interview Master helps you practice for a specific job. Paste a job post and add
 - **Documents:** a tailored, ATS-friendly resume PDF and an editable cover letter in three tones.
 - **Jobs:** see every job as a list or on a drag-and-drop board from saved to offer.
 - **Today:** the question to practice next, tasks from your plan, practice streak, 12-week activity and mock score trend.
-- **Account:** email or Google sign-in, saved resume, light and dark themes, password change and full account deletion.
+- **Account:** email or Google sign-in, a code by email to confirm each address once, saved resume, uploaded resumes you can open again, light and dark themes, password change and full account deletion.
 
 Spoken answers are recorded in the browser and written down by Gemini, so they work in Chrome, Edge, Brave, Firefox and Safari. Recordings can be up to 5 minutes and aren't stored. Browsers only allow the microphone on HTTPS or `localhost`.
 
 ## Tech stack
 
 - **Frontend:** React, Vite, React Router, Axios, Sass, Lucide icons, Google Identity Services.
-- **Backend:** Node.js, Express, MongoDB/Mongoose, JWT cookies, Google GenAI SDK, Zod, PDF parsing, Puppeteer.
+- **Backend:** Node.js, Express, MongoDB/Mongoose, JWT cookies, Google GenAI SDK, Nodemailer, Zod, PDF parsing, Puppeteer.
 
 ## Requirements
 
@@ -27,6 +27,7 @@ Spoken answers are recorded in the browser and written down by Gemini, so they w
 - MongoDB, locally or through MongoDB Atlas.
 - A Google AI Studio API key for Gemini-powered generation.
 - A Google OAuth 2.0 Web client ID for Google sign-in.
+- A mail server (SMTP) to send sign-in codes. Without one, development prints the codes in the backend's terminal.
 
 ## Getting started
 
@@ -51,10 +52,15 @@ Edit `backend/.env` and set your values:
 | `JWT_SECRET` | Yes | Long, random secret used to sign session tokens. |
 | `GOOGLE_GENAI_API_KEY` | Yes | Google AI Studio API key used for Gemini requests. |
 | `GOOGLE_CLIENT_ID` | Yes for Google sign-in | Google OAuth Web client ID. Must match the frontend client ID. |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | In production | Mail server that sends the sign-in codes, and its login. |
+| `SMTP_PORT` | No | Defaults to `587`. Use `465` for a server that expects TLS from the start. |
+| `MAIL_FROM` | In production | Sender, such as `"Interview Master <you@example.com>"`. The mail server must allow this address. |
 | `FRONTEND_URL` | In production | Address of the deployed frontend. Requests from other sites are refused, except from localhost outside production. |
 | `PORT` | No | API port. Defaults to `3000`. |
 | `NODE_ENV` | No | Set to `production` in production to enable secure, cross-site auth cookies. |
 | `PUPPETEER_NO_SANDBOX` | No | Set to `true` only if your Linux hosting environment requires Chromium's no-sandbox flags. |
+
+For Gmail, use `smtp.gmail.com`, your address, and an [app password](https://support.google.com/accounts/answer/185833), not your normal password. Render's free plan blocks ports 25, 465 and 587, so use a provider that accepts another port there, such as Brevo (`smtp-relay.brevo.com`) on `2525`.
 
 Never commit `.env` files or real API keys, OAuth secrets, database credentials, or JWT secrets.
 
@@ -117,6 +123,7 @@ The API base URL is `http://localhost:3000/api` during local development. Authen
 | --- | --- | --- |
 | `GET` | `/health` | Health check. |
 | `POST` | `/auth/register`, `/auth/login`, `/auth/google`, `/auth/logout` | Start and end sessions. |
+| `POST` | `/auth/verify`, `/auth/verify/resend` | Finish a sign-up or first login with the `id` it returned and the emailed `code`, or send a new code. |
 | `GET` | `/auth/get-me` | Current user. |
 | `PATCH` | `/auth/me` | Update name, username or description, or remove the saved resume. |
 | `PUT` | `/auth/password` | Change or set a password. |
@@ -130,13 +137,14 @@ The API base URL is `http://localhost:3000/api` during local development. Authen
 | `PATCH` | `/interview/report/:id/task` | Tick or untick a plan task. |
 | `POST` | `/interview/report/:id/questions` | Add up to four more questions. |
 | `POST`, `PUT` | `/interview/report/:id/cover-letter` | Write a letter, or save edits to it. |
+| `GET` | `/interview/report/:id/resume`, `/interview/resume/saved` | The name and text of an uploaded resume. Add `/file` for the PDF. |
 | `POST` | `/interview/resume/pdf/:id` | Download the tailored resume. |
 | `GET`, `POST` | `/mock` | List or start mock interviews. |
 | `GET`, `DELETE` | `/mock/:id` | Read or delete a mock interview. |
 | `POST` | `/mock/transcribe` | Write down a recorded answer. Multipart form: `audio`. |
 | `POST` | `/mock/:id/answer`, `/mock/:id/finish` | Score an answer, or finish. |
 
-Limits per user: 20 AI generations an hour, 60 scored and 60 spoken answers an hour, and 5 resume downloads every 15 minutes. Sign-in and sign-up allow 30 attempts per IP address every 15 minutes. The free preview allows 5 a day per IP address and 200 a day for the whole site. Uploaded resumes can be up to 3 MB. Counts are kept in memory, so deployments with several instances need a shared store.
+Limits per user: 20 AI generations an hour, 60 scored and 60 spoken answers an hour, and 5 resume downloads every 15 minutes. Sign-in and sign-up allow 30 attempts per IP address every 15 minutes. A sign-in code works for 10 minutes and 5 tries, and an address gets up to 5 codes an hour. The free preview allows 5 a day per IP address and 200 a day for the whole site. Uploaded resumes can be up to 1 MB. The PDF is stored in MongoDB until nothing uses it, and only its owner can open it. Counts are kept in memory, so deployments with several instances need a shared store.
 
 ## Scripts
 
@@ -153,7 +161,7 @@ Run these from their respective package directories:
 
 - `npm run dev` — start the Express API with Nodemon.
 - `npm start` — start it without Nodemon.
-- `npm test` — run the unit tests.
+- `npm test` — run the tests. The ones that need a database only run with `TEST_MONGO_URI`, a database name with `test` in it. They create their own databases from that name and delete them afterwards.
 
 ## Production notes
 
@@ -169,7 +177,7 @@ backend/
   routes/          Routes and request schemas
   services/        Gemini calls, prompts, resume reading and PDF rendering
   src/             Express app and database connection
-  test/            Unit tests
+  test/            Tests
   utils/           Shared helpers
 frontend/src/
   auth/            Session state and the signed-in guard

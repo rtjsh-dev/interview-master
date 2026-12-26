@@ -42,7 +42,7 @@ export default function YourPost({ user }) {
   }
 
   return (
-    <section className="own" data-plain aria-labelledby="own-title">
+    <section className="own" aria-labelledby="own-title">
       <div className="own-panel">
         <div className="own-head">
           <h2 className="display-1" id="own-title">Now try the one you’re applying for</h2>

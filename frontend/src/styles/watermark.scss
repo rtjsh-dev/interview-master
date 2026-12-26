@@ -8,10 +8,9 @@
   place-items: center;
   overflow: hidden;
   perspective: 1100px;
-  opacity: var(--watermark);
+  // Stronger in its spot, where it's small and nothing is read over it
+  opacity: calc(var(--watermark) * (1 + var(--parked, 0)));
   pointer-events: none;
-  transition: opacity 400ms ease-out;
-  &.is-away { opacity: 0; }
 }
 .watermark-float, .watermark-mark { transform-style: preserve-3d; }
 .watermark-mark {
@@ -35,6 +34,15 @@
 
 .landing .hero > *, .landing > section > *, .foot > *, .shell-top, .shell > main { position: relative; }
 .landing .hero > *, .landing > section > *, .foot > * { z-index: 1; }
+
+// The spot beside the common questions. The mark moves into it, so the one already there only holds the space,
+// except for people who prefer less movement, who see one fade out and the other fade in.
+.faq-mark { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .watermark, .faq-mark { transition: opacity 300ms ease-out !important; }
+  .watermark.is-away, .watermark:not(.is-away) ~ .faq .faq-mark { opacity: 0; }
+  .faq-mark { visibility: visible; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .watermark-float { animation: float 7s ease-in-out infinite alternate; }

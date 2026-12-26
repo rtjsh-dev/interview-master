@@ -74,7 +74,32 @@ $rail: 108px;
 .auth > main { display: grid; align-content: center; padding: 48px clamp(20px, 5vw, 72px); }
 .auth form { display: grid; gap: 22px; width: min(100%, 440px); margin: 0 auto; .lead { margin-top: -10px; } }
 .or { display: flex; align-items: center; gap: 16px; color: var(--ink-soft); &::before, &::after { content: ''; flex: 1; height: 1px; background: var(--line); } }
-.google { display: grid; justify-content: center; min-height: 44px; color-scheme: light; }
+.google {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  .btn { background: var(--sheet); transition: background-color var(--quick), box-shadow var(--quick), opacity var(--quick); }
+  &:hover .btn { background: color-mix(in srgb, var(--accent) 8%, var(--sheet)); box-shadow: inset 0 0 0 1px var(--accent); }
+  // The focus lands on the see-through button, so the outline goes on the button people can see
+  &:is(.is-focused, :has(:focus-visible)) { outline: 2px solid var(--accent); outline-offset: 3px; }
+  &.is-waiting { pointer-events: none; .btn { opacity: .55; } }
+}
+// Google's own button is at most 400 by 40 pixels, so it's stretched to reach every corner of ours
+.google-real {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 400px;
+  height: 40px;
+  // Too faint to see. At 0 Chrome leaves the frame out altogether, and clicks never reach it.
+  opacity: .01;
+  // Without this the frame gets a solid background in the dark theme
+  color-scheme: light;
+  transform: translate(-50%, -50%) scale(1.2, 1.6);
+}
+.auth .code { min-height: 64px; font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .35em; text-align: center; text-indent: .35em; }
+.auth .lead strong { overflow-wrap: anywhere; }
+.code-help { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; p { flex: 1 0 100%; } .btn-text:disabled { color: var(--ink-soft); text-decoration: none; } }
 .auth-switch a { display: inline-block; padding: 8px 0; font-weight: 600; }
 @media (min-width: 1000px) { .auth { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 999px) {
@@ -135,7 +160,7 @@ $rail: 108px;
   &.has-file { border-style: solid; border-color: var(--ink); }
   &:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 }
-.saved-resume { display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 14px; background: var(--field); strong { display: block; overflow-wrap: anywhere; } }
+.saved-resume { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 22px; border-radius: 14px; background: var(--field); p { flex: 1 1 180px; } strong { display: block; overflow-wrap: anywhere; } }
 
 .new-job h1 { animation: appear 220ms ease-out; }
 

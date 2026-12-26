@@ -56,7 +56,10 @@ const interviewReportSchema = new mongoose.Schema({
   interviewDate: { type: String, default: "" },
 
   jobDescription: { type: String, required: [true, "Job description is required."] },
+  // The text read from the resume, and the PDF it came from when one was uploaded
   resume: String,
+  resumeName: String,
+  resumeFile: { type: mongoose.Schema.Types.ObjectId, ref: "resumeFile" },
   selfDescription: String,
 
   matchScore: { type: Number, min: 0, max: 100 },

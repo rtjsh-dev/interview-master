@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Copy, FileDown } from 'lucide-react'
+import { Copy, FileDown, FileText } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api.js'
 import { downloadBlob, fileSlug } from '../../lib/download.js'
 import { Spinner } from '../../ui/basics.jsx'
 import { Choice } from '../../ui/forms.jsx'
 import { ConfirmDialog } from '../../ui/overlays.jsx'
+import ResumeViewer from '../../ui/ResumeViewer.jsx'
 import { useToast } from '../../ui/toast.js'
 
 const TONES = [
@@ -23,6 +24,19 @@ async function readBlobError(failure) {
     }
   }
   return errorMessage(failure)
+}
+
+/** The resume this report was written from. */
+function UploadedResume({ report }) {
+  const [viewing, setViewing] = useState(false)
+  return (
+    <section className="documents-resume">
+      <h2 className="display-3">Your resume</h2>
+      <p>The one you gave us for this job{report.uploadedResume.name && <>: <strong>{report.uploadedResume.name}</strong></>}.</p>
+      <button type="button" className="btn btn-line" onClick={() => setViewing(true)}><FileText size={20} aria-hidden="true" />View resume</button>
+      {viewing && <ResumeViewer path={`/interview/report/${report._id}/resume`} onClose={() => setViewing(false)} />}
+    </section>
+  )
 }
 
 function Resume({ report }) {
@@ -111,5 +125,5 @@ function CoverLetter({ report, setReport }) {
 }
 
 export default function Documents({ report, setReport }) {
-  return <div className="documents"><CoverLetter report={report} setReport={setReport} /><Resume report={report} /></div>
+  return <div className="documents"><CoverLetter report={report} setReport={setReport} /><div className="documents-side"><Resume report={report} />{report.uploadedResume && <UploadedResume report={report} />}</div></div>
 }

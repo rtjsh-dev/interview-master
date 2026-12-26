@@ -88,6 +88,8 @@ $fillet: 14px;
 .deck { position: relative; }
 .deck-top { position: relative; z-index: 1; }
 .deck-top.can-drag { cursor: grab; touch-action: pan-y; user-select: none; transition: transform var(--settle); }
+// Clicking is the likelier of the two
+.deck-top.can-tap { cursor: pointer; }
 .deck-top.is-held { cursor: grabbing; transition: none; }
 .deck-top.is-next > .qcard { animation: next-up 280ms cubic-bezier(.2, .8, .2, 1); }
 .deck-gone {

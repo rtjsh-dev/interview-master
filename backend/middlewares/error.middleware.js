@@ -9,7 +9,7 @@ function errorHandler(error, req, res, _next) {
   if (error instanceof multer.MulterError) {
     const tooLarge = error.field === "audio"
       ? "That recording is too long. Please answer in shorter parts."
-      : "That file is larger than 3 MB. Please upload a smaller PDF."
+      : "That file is larger than 1 MB. Please upload a smaller PDF."
     const message = error.code === "LIMIT_FILE_SIZE" ? tooLarge : "The upload could not be read. Please try again."
     return res.status(400).json({ message })
   }

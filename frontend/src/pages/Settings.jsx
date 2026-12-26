@@ -7,6 +7,7 @@ import { useTheme } from '../lib/theme.js'
 import { Spinner } from '../ui/basics.jsx'
 import { Choice, Field, PasswordInput } from '../ui/forms.jsx'
 import { Dialog } from '../ui/overlays.jsx'
+import ResumeViewer from '../ui/ResumeViewer.jsx'
 import { useToast } from '../ui/toast.js'
 
 const THEMES = [
@@ -38,6 +39,7 @@ function Profile() {
   const { user, setUser } = useAuth()
   const [busy, save] = useSave()
   const [form, setForm] = useState({ name: user.name, username: user.username, about: user.about })
+  const [viewing, setViewing] = useState(false)
   const bind = (name) => ({ value: form[name], onChange: (event) => setForm({ ...form, [name]: event.target.value }) })
 
   const onSubmit = async (event) => {
@@ -69,7 +71,11 @@ function Profile() {
       {user.savedResume ? (
         <div className="saved-line">
           <p><strong>{user.savedResume.name}</strong> saved {formatDate(user.savedResume.savedAt)}</p>
-          <button type="button" className="btn btn-line" disabled={busy} onClick={onRemoveResume}>Remove it</button>
+          <div className="actions">
+            <button type="button" className="btn btn-line" onClick={() => setViewing(true)}>View resume</button>
+            <button type="button" className="btn btn-line" disabled={busy} onClick={onRemoveResume}>Remove it</button>
+          </div>
+          {viewing && <ResumeViewer path="/interview/resume/saved" onClose={() => setViewing(false)} />}
         </div>
       ) : <p>None saved.</p>}
     </section>

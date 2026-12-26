@@ -3,6 +3,8 @@ const HttpError = require("../utils/http-error.js")
 
 const uploadOne = ({ field, maxMegabytes, accepts, refusal }) => multer({
   storage: multer.memoryStorage(),
+  // Browsers send file names as UTF-8, and not every name is in English
+  defParamCharset: "utf8",
   limits: {
     fileSize: maxMegabytes * 1024 * 1024,
     files: 1
@@ -15,7 +17,7 @@ const uploadOne = ({ field, maxMegabytes, accepts, refusal }) => multer({
 
 const uploadResume = uploadOne({
   field: "resume",
-  maxMegabytes: 3,
+  maxMegabytes: 1,
   accepts: (file) => file.mimetype === "application/pdf" || /\.pdf$/i.test(file.originalname),
   refusal: "Please upload your resume as a PDF."
 })

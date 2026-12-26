@@ -54,6 +54,9 @@ report.patch("/", validateBody(z.object({
   status: z.enum(APPLICATION_STATUSES, "Unknown status.").optional()
 })), controller.updateReport)
 
+report.get("/resume", controller.getReportResume)
+report.get("/resume/file", controller.getReportResumeFile)
+
 report.patch("/question", validateBody(z.object({
   type: questionType,
   index,
@@ -81,6 +84,9 @@ report.post("/cover-letter", validateBody(z.object({
 report.put("/cover-letter", validateBody(z.object({
   body: z.string().trim().min(1, "The letter is empty.").max(8000, "Letters can be up to 8,000 characters.")
 })), controller.saveCoverLetter)
+
+interviewRouter.get("/resume/saved", controller.getSavedResume)
+interviewRouter.get("/resume/saved/file", controller.getSavedResumeFile)
 
 interviewRouter.post("/resume/pdf/:interviewId", validateId("interviewId"), resumePdfLimit, controller.downloadResumePdf)
 

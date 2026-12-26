@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ChevronDown, Moon, Sun } from 'lucide-react'
 import { useAuth } from '../../auth/auth-context.js'
@@ -10,6 +10,7 @@ import { MarkedAnswer, OutOf } from '../../ui/marked.jsx'
 import Calendar from './Calendar.jsx'
 import FromThePost from './FromThePost.jsx'
 import HeroDeck from './HeroDeck.jsx'
+import ToTop from './ToTop.jsx'
 import YourPost from './YourPost.jsx'
 import { FAQ, JOBS } from './samples.js'
 
@@ -67,7 +68,7 @@ function Attempts({ job }) {
 
 function Practice({ job, user }) {
   return (
-    <section className="practice" data-plain aria-labelledby="practice-title">
+    <section className="practice" aria-labelledby="practice-title">
       <div className="practice-inner">
         <div className="practice-head">
           <h2 className="display-1" id="practice-title">Then answer it out loud, and see what to fix</h2>
@@ -88,14 +89,16 @@ export default function Landing() {
   const [jobId, setJobId] = useState(JOBS[0].id)
   const job = JOBS.find((item) => item.id === jobId)
   const start = user ? '/app' : '/register'
+  const markSpot = useRef(null)
+  const hero = useRef(null)
 
   return (
     <div className="landing">
       <a className="skip-link" href="#main">Skip to content</a>
-      <Watermark />
-      <div className="hero">
+      <Watermark spot={markSpot} />
+      <div className="hero" ref={hero}>
         <Header start={start} user={user} />
-        <main id="main" className="hero-main">
+        <main id="main" className="hero-main" tabIndex={-1}>
           <div className="hero-text">
             <h1>Answer it here first.</h1>
             <p className="lead">Paste the job post and your resume. You’ll get the questions that team is likely to ask, honest marks on your practice answers, and a plan for the days you have left.</p>
@@ -126,11 +129,11 @@ export default function Landing() {
         <ul>{EXTRAS.map(({ title, text }) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ul>
       </section>
 
-      <section className="faq" id="faq" data-plain aria-labelledby="faq-title">
+      <section className="faq" id="faq" aria-labelledby="faq-title">
         <div className="faq-head">
           <h2 className="display-2" id="faq-title">Common questions</h2>
           <p className="lead">About your resume, your voice, and the jobs it works for.</p>
-          <div className="faq-mark" aria-hidden="true"><QuestionMark turn="rotateX(6deg) rotateY(-24deg) rotateZ(6deg)" /></div>
+          <div className="faq-mark" ref={markSpot} aria-hidden="true"><QuestionMark parked={1} /></div>
         </div>
         <div className="faq-list">
           {FAQ.map(({ question, answer }) => (
@@ -142,12 +145,13 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="closing" data-plain>
+      <section className="closing">
         <h2 className="display-1">What are they going to ask you?</h2>
         <p className="lead">Paste the job post and add your resume. {user ? 'It’s free.' : 'It’s free with an account.'}</p>
         <Link className="btn btn-big" to={user ? '/app/new' : start}>Get my questions</Link>
       </section>
 
+      <ToTop first={hero} />
       <footer className="foot"><Logo /><p>Made by <a href="https://github.com/rtjsh-dev">Rajesh Thapa</a></p></footer>
     </div>
   )

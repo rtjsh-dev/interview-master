@@ -311,7 +311,7 @@ export const FAQ = [
   },
   {
     question: 'What happens to my resume?',
-    answer: 'The text is saved in your account so your reports keep working, and it’s sent to Google’s Gemini to write them. You can delete a report, your saved resume or the whole account whenever you like.'
+    answer: 'It’s saved in your account, where you can open it again, and its text is sent to Google’s Gemini to write your reports. You can delete a report, your saved resume or the whole account whenever you like.'
   },
   {
     question: 'Does it work outside tech?',

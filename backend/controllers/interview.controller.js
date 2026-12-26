@@ -1,5 +1,6 @@
 const ai = require("../services/ai.service.js")
 const { extractResumeText } = require("../services/resume.service.js")
+const { keepFile, dropUnusedFile, sendFile } = require("../services/resumefile.service.js")
 const { generatePdfFromHtml } = require("../services/pdf.service.js")
 const interviewReportModel = require("../models/interviewreport.model.js")
 const mockSessionModel = require("../models/mock.model.js")
@@ -12,8 +13,8 @@ const DEFAULT_PLAN_DAYS = 7
 
 /** The full report, without the resume text or anything else the page doesn't show. */
 function toReportResponse(report) {
-  const { resume, selfDescription, generatedResumePdf, ...data } = report.toObject()
-  return data
+  const { resume, resumeName, resumeFile, selfDescription, generatedResumePdf, ...data } = report.toObject()
+  return { ...data, uploadedResume: resume?.trim() ? { name: resumeName || "" } : null }
 }
 
 function toReportSummary(report) {
@@ -68,11 +69,11 @@ function planLength(interviewDate, today) {
 
 async function resolveResume(req, user) {
   if (req.file) {
-    return { name: req.file.originalname, text: await extractResumeText(req.file.buffer) }
+    return { name: req.file.originalname, text: await extractResumeText(req.file.buffer), upload: req.file.buffer }
   }
   if (req.body.resumeText) return { name: "Pasted resume", text: req.body.resumeText }
   if (req.body.useSavedResume && user.savedResume?.text) {
-    return { name: user.savedResume.name, text: user.savedResume.text }
+    return { name: user.savedResume.name, text: user.savedResume.text, file: user.savedResume.file }
   }
   throw new HttpError(400, "Please add your resume as a PDF or as text.")
 }
@@ -93,6 +94,8 @@ async function createReport(req, res) {
     planDays: planLength(interviewDate, localDay(req))
   })
 
+  const { name: resumeName, text: resumeText } = resume
+  const resumeFile = resume.upload ? await keepFile(user._id, resume.upload) : resume.file
   const report = await interviewReportModel.create({
     ...generated,
     user: user._id,
@@ -100,15 +103,19 @@ async function createReport(req, res) {
     company,
     interviewDate,
     status: interviewDate ? "interviewing" : "saved",
-    resume: resume.text,
+    resume: resumeText,
+    resumeName,
+    resumeFile,
     selfDescription,
     jobDescription
   })
 
   if (remember) {
     if (selfDescription) user.about = selfDescription
-    if (!req.body.useSavedResume) user.savedResume = { ...resume, savedAt: new Date() }
+    const replaced = user.savedResume?.file
+    if (!req.body.useSavedResume) user.savedResume = { name: resumeName, text: resumeText, file: resumeFile, savedAt: new Date() }
     await user.save()
+    await dropUnusedFile(user._id, replaced)
   }
   await recordActivity(req)
 
@@ -135,9 +142,10 @@ async function updateReport(req, res) {
 
 /** DELETE /api/interview/report/:interviewId */
 async function deleteReport(req, res) {
-  const report = await findReport(req, "_id")
+  const report = await findReport(req, "resumeFile")
   await mockSessionModel.deleteMany({ report: report._id, user: req.user.id })
   await report.deleteOne()
+  await dropUnusedFile(req.user.id, report.resumeFile)
   res.json({ message: "Report deleted." })
 }
 
@@ -207,6 +215,30 @@ async function saveCoverLetter(req, res) {
   res.json({ message: "Saved.", data: report.coverLetter })
 }
 
+/** What someone gave us, for them to read again. `isFile` says whether the PDF is there too. */
+const toResumeResponse = ({ name, text, file }) => ({ data: { name: name || "", text, isFile: Boolean(file) } })
+
+/** The resume a report was written from. */
+async function findReportResume(req) {
+  const report = await findReport(req, "resume resumeName resumeFile")
+  if (!report.resume?.trim()) throw new HttpError(404, "This report has no resume.")
+  return { name: report.resumeName, text: report.resume, file: report.resumeFile }
+}
+
+async function findSavedResume(req) {
+  const user = await userModel.findById(req.user.id).select("savedResume")
+  if (!user?.savedResume?.text) throw new HttpError(404, "You have no saved resume.")
+  return user.savedResume
+}
+
+/** GET /api/interview/report/:interviewId/resume, and /file for the PDF */
+const getReportResume = async (req, res) => { res.json(toResumeResponse(await findReportResume(req))) }
+const getReportResumeFile = async (req, res) => sendFile(res, req.user.id, (await findReportResume(req)).file)
+
+/** GET /api/interview/resume/saved, and /file for the PDF */
+const getSavedResume = async (req, res) => { res.json(toResumeResponse(await findSavedResume(req))) }
+const getSavedResumeFile = async (req, res) => sendFile(res, req.user.id, (await findSavedResume(req)).file)
+
 /** POST /api/interview/resume/pdf/:interviewId: cached after the first build. */
 async function downloadResumePdf(req, res) {
   const report = await findReport(req, "resume jobDescription selfDescription +generatedResumePdf")
@@ -239,5 +271,9 @@ module.exports = {
   addQuestions,
   createCoverLetter,
   saveCoverLetter,
+  getReportResume,
+  getReportResumeFile,
+  getSavedResume,
+  getSavedResumeFile,
   downloadResumePdf
 }
