@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from './api.js'
+import { stopReading } from './useReadAloud.js'
 
 // Browsers have speech recognition of their own, but Brave blocks it and Firefox has none.
 // Every browser can record, so the server writes down what was said.
@@ -53,7 +54,7 @@ export function useDictation({ onText, onError }) {
 
   const start = async () => {
     const { signal } = leaving.current
-    window.speechSynthesis?.cancel()
+    stopReading()
     setUnsent(null)
     setStatus('starting')
 

@@ -14,7 +14,7 @@ Interview Master helps you practice for a specific job. Paste a job post and add
 - **Today:** the question to practice next, tasks from your plan, practice streak, 12-week activity and mock score trend.
 - **Account:** email or Google sign-in, a code by email to confirm each address once, saved resume, uploaded resumes you can open again, light and dark themes, password change and full account deletion.
 
-Spoken answers are recorded in the browser and written down by Gemini, so they work in Chrome, Edge, Brave, Firefox and Safari. Recordings can be up to 5 minutes and aren't stored. Browsers only allow the microphone on HTTPS or `localhost`.
+Spoken answers are recorded in the browser and written down by Gemini, so they work in Chrome, Edge, Brave, Firefox and Safari. Recordings can be up to 5 minutes and aren't stored. Questions are read out by the browser's own voice, or by Gemini in browsers without one, such as Brave and Chrome on Linux. Browsers only allow the microphone on HTTPS or `localhost`.
 
 ## Tech stack
 
@@ -141,10 +141,11 @@ The API base URL is `http://localhost:3000/api` during local development. Authen
 | `POST` | `/interview/resume/pdf/:id` | Download the tailored resume. |
 | `GET`, `POST` | `/mock` | List or start mock interviews. |
 | `GET`, `DELETE` | `/mock/:id` | Read or delete a mock interview. |
+| `GET` | `/mock/:id/question/:index/speech` | A question read out, as a WAV file. |
 | `POST` | `/mock/transcribe` | Write down a recorded answer. Multipart form: `audio`. |
 | `POST` | `/mock/:id/answer`, `/mock/:id/finish` | Score an answer, or finish. |
 
-Limits per user: 20 AI generations an hour, 60 scored and 60 spoken answers an hour, and 5 resume downloads every 15 minutes. Sign-in and sign-up allow 30 attempts per IP address every 15 minutes. A sign-in code works for 10 minutes and 5 tries, and an address gets up to 5 codes an hour. The free preview allows 5 a day per IP address and 200 a day for the whole site. Uploaded resumes can be up to 1 MB. The PDF is stored in MongoDB until nothing uses it, and only its owner can open it. Counts are kept in memory, so deployments with several instances need a shared store.
+Limits per user: 20 AI generations an hour, 60 scored and 60 spoken answers an hour, 60 questions read out an hour, and 5 resume downloads every 15 minutes. Sign-in and sign-up allow 30 attempts per IP address every 15 minutes. A sign-in code works for 10 minutes and 5 tries, and an address gets up to 5 codes an hour. The free preview allows 5 a day per IP address and 200 a day for the whole site. Uploaded resumes can be up to 1 MB. The PDF is stored in MongoDB until nothing uses it, and only its owner can open it. Counts are kept in memory, so deployments with several instances need a shared store.
 
 ## Scripts
 

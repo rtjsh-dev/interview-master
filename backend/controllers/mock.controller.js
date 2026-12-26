@@ -92,6 +92,16 @@ async function transcribe(req, res) {
   res.json({ data: { text } })
 }
 
+/** GET /api/mock/:sessionId/question/:index/speech: the question read out, for browsers without a voice. */
+async function readQuestion(req, res) {
+  const session = await findSession(req)
+  const question = session.questions[Number(req.params.index)]
+  if (!question) throw new HttpError(404, "We couldn't find that question.")
+  const speech = await ai.generateSpeech(question.question)
+  // A question never changes, so hearing it again doesn't have to ask Google again
+  res.set("Cache-Control", "private, max-age=86400").type("audio/wav").send(speech)
+}
+
 /** POST /api/mock/:sessionId/answer: score one answer. */
 async function answerQuestion(req, res) {
   const { index, answer, seconds } = req.body
@@ -139,4 +149,4 @@ async function deleteSession(req, res) {
   res.json({ message: "Mock interview deleted." })
 }
 
-module.exports = { startSession, listSessions, getSession, transcribe, answerQuestion, finishSession, deleteSession }
+module.exports = { startSession, listSessions, getSession, transcribe, readQuestion, answerQuestion, finishSession, deleteSession }

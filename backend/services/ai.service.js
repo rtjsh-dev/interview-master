@@ -1,5 +1,5 @@
 const { z } = require("zod")
-const { generateJson } = require("./gemini.js")
+const { generateJson, generateSpeech } = require("./gemini.js")
 const { normalizeReport, normalizeQuestions, matchMarks } = require("./normalize.js")
 
 const questionSchema = z.object({
@@ -257,6 +257,7 @@ module.exports = {
   evaluateAnswer,
   generatePreview,
   transcribeSpeech,
+  generateSpeech,
   generateCoverLetter,
   generateResumeHtml,
   COVER_LETTER_TONES: Object.keys(TONES)

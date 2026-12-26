@@ -11,6 +11,11 @@ const MODELS = [
   "gemini-2.5-flash-lite",
   "gemini-3.6-flash"
 ]
+// Google's speech models are only in the beta version of its API
+const speechAi = new GoogleGenAI({ apiKey: process.env.GOOGLE_GENAI_API_KEY, httpOptions: { apiVersion: "v1beta" } })
+// The cheaper one first
+const SPEECH_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]
+
 const RETRIES_PER_MODEL = 2
 const MAX_GENERATION_ATTEMPTS = 2
 
@@ -75,4 +80,25 @@ async function generateJson({ prompt, schema, normalize = (raw) => raw, label, m
   throw new HttpError(502, "The AI service didn't return a usable result. Please try again in a moment.")
 }
 
-module.exports = { generateJson }
+/** Reads a text out loud, word for word. Returns a WAV file. */
+async function generateSpeech(text) {
+  for (const model of SPEECH_MODELS) {
+    try {
+      const { output_audio: audio } = await speechAi.interactions.create({
+        model,
+        // Words in angle brackets would be acted out, such as <laugh>
+        input: text.replace(/[<>]/g, " "),
+        response_format: { type: "audio" },
+        generation_config: { speech_config: [{ voice: "Kore" }] },
+        store: false
+      }, { timeout: 30_000, maxRetries: 0 })
+      if (audio?.data) return Buffer.from(audio.data, "base64")
+      console.warn(`${model} returned no sound`)
+    } catch (error) {
+      console.warn(`${model} failed (${error.status ?? error.message})`)
+    }
+  }
+  throw new HttpError(502, "We couldn't read this one out right now. Please try again in a moment.")
+}
+
+module.exports = { generateJson, generateSpeech }

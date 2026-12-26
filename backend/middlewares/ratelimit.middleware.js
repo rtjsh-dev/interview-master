@@ -38,6 +38,15 @@ const transcribeLimit = rateLimit({
   message: { message: "You've reached the hourly limit for spoken answers. You can still type them." }
 })
 
+/** Questions read out by the server. */
+const speechLimit = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  keyGenerator: byUser,
+  message: { message: "You've reached the hourly limit for reading questions out. Please try again later." }
+})
+
 const resumePdfLimit = rateLimit({
   ...base,
   windowMs: 15 * 60 * 1000,
@@ -63,4 +72,4 @@ const previewDailyLimit = rateLimit({
   message: { message: "Free previews are used up for today. Create an account to carry on." }
 })
 
-module.exports = { previewLimit, previewDailyLimit, authLimit, generateLimit, evaluateLimit, transcribeLimit, resumePdfLimit }
+module.exports = { previewLimit, previewDailyLimit, authLimit, generateLimit, evaluateLimit, transcribeLimit, speechLimit, resumePdfLimit }

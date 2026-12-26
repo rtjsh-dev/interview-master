@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Mic, MicOff, Volume2 } from 'lucide-react'
+import { Mic, MicOff, Square, Volume2 } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api.js'
 import { formatDate, formatSeconds, questionType, scoreLevel } from '../../lib/format.js'
 import { useDictation } from '../../lib/useDictation.js'
 import { useFetch } from '../../lib/useFetch.js'
+import { useReadAloud } from '../../lib/useReadAloud.js'
 import { Crumbs, ErrorState, Facts, PageLoader, Spinner } from '../../ui/basics.jsx'
 import { Feedback, MarkedAnswer, OutOf } from '../../ui/marked.jsx'
 import { Level } from '../../ui/piles.jsx'
@@ -110,7 +111,11 @@ function Interview({ session, setSession }) {
   const hasScore = session.questions.some((item) => item.feedback)
   const showFeedback = question.feedback && !retrying
 
-  useEffect(() => () => window.speechSynthesis?.cancel(), [index])
+  const reader = useReadAloud({
+    text: question.question,
+    path: `/mock/${session._id}/question/${index}/speech`,
+    onError: (message) => toast(message, 'error')
+  })
 
   const onSubmit = async (body) => {
     try {
@@ -134,11 +139,6 @@ function Interview({ session, setSession }) {
       toast(errorMessage(failure), 'error')
       setFinishing(false)
     }
-  }
-
-  const readAloud = () => {
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(question.question))
   }
 
   const goTo = (next) => {
@@ -165,7 +165,11 @@ function Interview({ session, setSession }) {
         </ol>
         <p>{questionType(question.type)}</p>
         <h1 key={index}>{question.question}</h1>
-        {window.speechSynthesis && <button type="button" className="btn btn-line" onClick={readAloud}><Volume2 size={20} aria-hidden="true" />Read it to me</button>}
+        <button type="button" className="btn btn-line" onClick={reader.status === 'idle' ? reader.start : reader.stop}>
+          {reader.status === 'idle' && <><Volume2 size={20} aria-hidden="true" />Read it to me</>}
+          {reader.status === 'loading' && <><Spinner />Getting the voice ready</>}
+          {reader.status === 'reading' && <><Square size={20} aria-hidden="true" />Stop reading</>}
+        </button>
       </div>
 
       <div className="mock-answer">
