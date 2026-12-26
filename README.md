@@ -153,7 +153,7 @@ Run these from their respective package directories:
 ### Frontend (`frontend/`)
 
 - `npm run dev` — start the Vite development server.
-- `npm run build` — create a production build in `frontend/dist/`.
+- `npm run build` — create a production build in `frontend/dist/`. `scripts/prerender.js` then writes the home page's content into its HTML, gives each public page its own title and link preview, and adds `robots.txt` and `sitemap.xml`.
 - `npm run preview` — preview the production build locally.
 - `npm run lint` — run ESLint.
 
@@ -167,6 +167,8 @@ Run these from their respective package directories:
 
 Set `NODE_ENV=production` and `FRONTEND_URL` on the backend, and `VITE_API_URL` when building the frontend. Serve both over HTTPS, because production cookies are `Secure` and `SameSite=None`, and add your frontend's address to the OAuth client's authorized origins. Puppeteer needs Chromium's system libraries and enough memory, so test a resume download on the real host.
 
+Set `SITE_URL` when building the frontend if its address isn't `https://interviewmaster.trajesh.com.np`. Search engines and link previews are given this address. `frontend/vercel.json` sends each path to its page and answers unknown ones with a 404, so a new top-level route needs a line there. Titles and descriptions are in `frontend/src/lib/site.js`.
+
 ## Repository layout
 
 ```text
@@ -179,6 +181,7 @@ backend/
   src/             Express app and database connection
   test/            Tests
   utils/           Shared helpers
+frontend/scripts/  Finishes the build: page HTML, robots.txt, sitemap.xml
 frontend/src/
   auth/            Session state and the signed-in guard
   lib/             API client, data loading, formatting, theme, motion, voice input

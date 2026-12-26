@@ -101,7 +101,7 @@ export default function Landing() {
         <main id="main" className="hero-main" tabIndex={-1}>
           <div className="hero-text">
             <h1>Answer it here first.</h1>
-            <p className="lead">Paste the job post and your resume. You’ll get the questions that team is likely to ask, honest marks on your practice answers, and a plan for the days you have left.</p>
+            <p className="lead">Paste the job post and your resume. You’ll get the interview questions that team is likely to ask, honest marks on your practice answers, and a plan for the days you have left.</p>
             <div className="actions">
               <Link className="btn btn-big" to={user ? '/app/new' : start}>Get my questions</Link>
             </div>

@@ -8,7 +8,7 @@ const app = express()
 
 const isProduction = process.env.NODE_ENV === "production"
 const siteOrigins = [
-  process.env.FRONTEND_URL || "https://unodostresjob.vercel.app",
+  process.env.FRONTEND_URL || "https://interviewmaster.trajesh.com.np",
   "http://localhost:5173",
 ].map((origin) => origin.replace(/\/$/, ""))
 

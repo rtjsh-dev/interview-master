@@ -1,9 +1,8 @@
 import { RouterProvider } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider.jsx'
-import { router } from './router.js'
 import { ToastProvider } from './ui/Toasts.jsx'
 
-export default function App() {
+export default function App({ router }) {
   return (
     <ToastProvider>
       <AuthProvider>

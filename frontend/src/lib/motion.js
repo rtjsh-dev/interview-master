@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 const EASE = 'cubic-bezier(.2, .8, .2, 1)'
 
@@ -43,8 +43,9 @@ export function useGlide(selector, value) {
 
   useLayoutEffect(() => place(box.current, selector, true), [selector, value])
 
-  // A resize or a late font moves the items, and then the highlight just follows
-  useEffect(() => {
+  // A resize or a late font moves the items, and then the highlight just follows. A layout effect stops
+  // watching before the page goes, where a plain effect could be told of one last resize with nothing left.
+  useLayoutEffect(() => {
     const observer = new ResizeObserver(() => place(box.current, selector, false))
     for (const element of [box.current, ...box.current.children]) observer.observe(element)
     return () => observer.disconnect()

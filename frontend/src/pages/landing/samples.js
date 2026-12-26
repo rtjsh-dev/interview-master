@@ -298,6 +298,14 @@ export const planFor = (days) => PLAN.filter((item) => item.from <= days).map((i
 
 export const FAQ = [
   {
+    question: 'Can I get interview questions from a job description?',
+    answer: 'Yes, that’s where it starts. Paste the job description and it works out what that team cares about, then writes the questions it’s likely to lead to. Add your resume and each one also shows how you could answer from your own experience.'
+  },
+  {
+    question: 'Is it free?',
+    answer: 'Yes. You need an account, and there’s a limit on how much the AI writes for you each hour. You can see three questions from your own job post without an account.'
+  },
+  {
     question: 'What do I need to start?',
     answer: 'The job post, and your resume as a PDF or pasted text. A few lines about yourself help, but you can leave them out.'
   },

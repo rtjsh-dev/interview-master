@@ -9,6 +9,8 @@ const subscribe = (listener) => {
 }
 
 const currentTheme = () => document.documentElement.dataset.theme
+// While the home page is being built there's no visitor to ask
+const themeInBuild = () => 'light'
 
 function apply(theme) {
   document.documentElement.dataset.theme = theme
@@ -28,6 +30,6 @@ function setTheme(theme) {
 }
 
 export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, currentTheme)
+  const theme = useSyncExternalStore(subscribe, currentTheme, themeInBuild)
   return { theme, setTheme, toggleTheme: () => setTheme(theme === 'dark' ? 'light' : 'dark') }
 }

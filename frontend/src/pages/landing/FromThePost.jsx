@@ -13,10 +13,11 @@ const BESIDE_QUESTION = 92
 
 const LISTS = ['What you’ll do', 'What we’re looking for']
 
-const wide = matchMedia('(min-width: 1000px)')
+const wide = () => matchMedia('(min-width: 1000px)')
 const watchWide = (onChange) => {
-  wide.addEventListener('change', onChange)
-  return () => wide.removeEventListener('change', onChange)
+  const query = wide()
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
 }
 
 /** The words that give the question away, picked out of their line. */
@@ -89,7 +90,7 @@ export default function FromThePost({ job }) {
   const [open, setOpen] = useState(0)
   const [picks, setPicks] = useState({})
   const [seen, setSeen] = useState(false)
-  const isWide = useSyncExternalStore(watchWide, () => wide.matches)
+  const isWide = useSyncExternalStore(watchWide, () => wide().matches, () => true)
   const { box, pen } = usePenLine(open, isWide)
   const resting = useRef(0)
   const pressed = useRef(null)
