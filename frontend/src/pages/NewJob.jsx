@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { FileCheck2, FileUp } from 'lucide-react'
 import { useAuth } from '../auth/auth-context.js'
 import api, { errorMessage } from '../lib/api.js'
 import { checkJobPost, readDraft, writeDraft } from '../lib/draft.js'
 import { formatDate, formatSeconds, today } from '../lib/format.js'
 import { SAMPLE_REPORT } from '../lib/sample.js'
+import { useFetch } from '../lib/useFetch.js'
+import { ErrorState, PageLoader } from '../ui/basics.jsx'
 import { Check, Choice, ErrorSummary, Field } from '../ui/forms.jsx'
 import ResumeViewer from '../ui/ResumeViewer.jsx'
+import AddApplication from './jobs/AddApplication.jsx'
 
 const STEPS = ['The job', 'Your resume', 'About you']
 const MAX_FILE_BYTES = 1024 * 1024
@@ -122,7 +125,8 @@ function ResumeStep({ form, set, errors, savedResume }) {
 
 const HEADINGS = ['What are you interviewing for?', 'Add your resume', 'Anything your resume leaves out?']
 
-export default function NewJob() {
+// job is set when creating questions for an application that's already tracked
+function JobForm({ job }) {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
@@ -132,18 +136,25 @@ export default function NewJob() {
   const [attempts, setAttempts] = useState(0)
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState(() => withResume(user, {
-    title: '',
-    company: '',
-    interviewDate: '',
-    jobDescription: '',
-    source: user.savedResume ? 'saved' : 'upload',
-    file: null,
-    resumeText: '',
-    selfDescription: user.about,
-    remember: true,
-    ...readDraft()
-  }))
+  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState(() => {
+    const draft = readDraft()
+    const reportId = job?._id || ''
+    return withResume(user, {
+      reportId,
+      title: job?.title || '',
+      company: job?.company || '',
+      interviewDate: job?.interviewDate || '',
+      jobDescription: '',
+      source: user.savedResume ? 'saved' : 'upload',
+      file: null,
+      resumeText: '',
+      selfDescription: user.about,
+      remember: true,
+      // A draft only belongs to the job it was typed for
+      ...((draft.reportId || '') === reportId && draft)
+    })
+  })
   const errors = Object.fromEntries(Object.entries(checkStep(step, form)).filter(([name]) => flagged.includes(name)))
 
   useEffect(() => writeDraft(form), [form])
@@ -165,6 +176,7 @@ export default function NewJob() {
     if (form.source === 'text') body.set('resumeText', form.resumeText)
     if (form.source === 'saved') body.set('useSavedResume', 'true')
     body.set('remember', String(form.remember))
+    if (form.reportId) body.set('reportId', form.reportId)
 
     setFailure('')
     setBusy(true)
@@ -202,7 +214,12 @@ export default function NewJob() {
             </li>
           ))}
         </ol>
-        {step === 0 && <button type="button" className="btn-text" onClick={() => set({ ...SAMPLE_REPORT, source: 'text', remember: false })}>Fill in an example</button>}
+        {step === 0 && !job && (
+          <div className="actions">
+            <button type="button" className="btn-text" onClick={() => set({ ...SAMPLE_REPORT, source: 'text', remember: false })}>Fill in an example</button>
+            <button type="button" className="btn-text" onClick={() => setAdding(true)}>Already applied? Just track it</button>
+          </div>
+        )}
       </div>
 
       <form className="stack" onSubmit={onSubmit} noValidate>
@@ -236,6 +253,22 @@ export default function NewJob() {
           {step > 0 && <button type="button" className="btn btn-line btn-big" onClick={() => goTo(step - 1)}>Back</button>}
         </div>
       </form>
+      {adding && <AddApplication onClose={() => setAdding(false)} onAdded={(added) => navigate(`/app/reports/${added._id}`)} />}
     </div>
   )
+}
+
+function ForTrackedJob({ id }) {
+  const { data, error, loading, reload } = useFetch(`/interview/report/${id}`)
+
+  if (loading) return <PageLoader />
+  if (error) return <ErrorState message={error} onRetry={reload} />
+  if (data.technicalQuestions.length || data.behavioralQuestions.length) return <Navigate to={`/app/reports/${id}`} replace />
+  return <JobForm key={id} job={data} />
+}
+
+export default function NewJob() {
+  const [params] = useSearchParams()
+  const id = params.get('job')
+  return id ? <ForTrackedJob id={id} /> : <JobForm />
 }

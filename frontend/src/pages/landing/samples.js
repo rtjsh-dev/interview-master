@@ -321,3 +321,11 @@ export const FAQ = [
     answer: 'Yes. The questions come from the post you paste, so “technical” means whatever that job calls technical, from stocktakes to patient handover.'
   }
 ]
+
+// Starting cards for the board demo. note is fixed text so the prerendered page never goes stale.
+export const TRACKED = [
+  { _id: 'designer', title: 'Product designer', company: 'Larkfield Studio', status: 'saved' },
+  { _id: 'analyst', title: 'Data analyst', company: 'Weeknight Box', status: 'applied', note: 'Applied last week' },
+  { _id: 'backend', title: 'Backend engineer', company: 'Tillbrook Payments', status: 'interviewing', note: 'Interview Thursday at 2:30 PM', questionCount: 6, readiness: [2, 1, 2, 1] },
+  { _id: 'store', title: 'Store manager', company: 'Fell & Heather', status: 'offer', questionCount: 6, readiness: [0, 0, 1, 5] }
+]

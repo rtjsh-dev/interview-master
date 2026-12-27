@@ -11,6 +11,7 @@ import Calendar from './Calendar.jsx'
 import FromThePost from './FromThePost.jsx'
 import HeroDeck from './HeroDeck.jsx'
 import ToTop from './ToTop.jsx'
+import TrackDemo from './TrackDemo.jsx'
 import YourPost from './YourPost.jsx'
 import { FAQ, JOBS } from './samples.js'
 
@@ -19,8 +20,7 @@ const ATTEMPTS = [{ id: 0, label: 'First try' }, { id: 1, label: 'A better answe
 const EXTRAS = [
   { title: 'A resume for this job', text: 'Your own experience, reordered and reworded for the post, as a PDF that hiring software can read.' },
   { title: 'A cover letter', text: 'Warm, direct or formal. Edit it right there, and ask for another draft if it’s not you.' },
-  { title: 'Flashcards', text: 'Say the answer, flip the card, sort it into the pile. It works from the keyboard and on the bus.' },
-  { title: 'Every application', text: 'Saved, applied, interviewing, offer. Drag a job along the board as it moves.' }
+  { title: 'Flashcards', text: 'Say the answer, flip the card, sort it into the pile. It works from the keyboard and on the bus.' }
 ]
 
 function Header({ start, user }) {
@@ -122,6 +122,8 @@ export default function Landing() {
           <p className="lead">Give it the interview date and the plan is cut to fit. With less time, you get what matters most.</p>
         </Calendar>
       </section>
+
+      <TrackDemo user={user} />
 
       <section className="extras" aria-labelledby="extras-title">
         <h2 className="display-2" id="extras-title">Also in every report</h2>

@@ -4,7 +4,9 @@ import { interviewCountdown, STATUSES } from '../../lib/format.js'
 import { useShuffle } from '../../lib/motion.js'
 import { Strip } from '../../ui/piles.jsx'
 
-export default function Board({ jobs, onMove }) {
+// demo is the landing page sample: there is no job page to open
+export default function Board({ jobs, onMove, demo }) {
+  const Heading = demo ? 'h3' : 'h2'
   const [dragged, setDragged] = useState(null)
   const [over, setOver] = useState(null)
   const { list, forget } = useShuffle()
@@ -35,7 +37,7 @@ export default function Board({ jobs, onMove }) {
               onMove(dragged, id)
             }}
           >
-            <h2>{label} <span>{column.length}</span></h2>
+            <Heading>{label} <span>{column.length}</span></Heading>
             <ul>
               {column.map((job) => (
                 <li
@@ -54,10 +56,11 @@ export default function Board({ jobs, onMove }) {
                     setOver(null)
                   }}
                 >
-                  <Link to={`/app/reports/${job._id}`} draggable={false}>{job.title}</Link>
+                  {demo ? <strong>{job.title}</strong> : <Link to={`/app/reports/${job._id}`} draggable={false}>{job.title}</Link>}
                   {job.company && <p>{job.company}</p>}
-                  {job.interviewDate && <p>{interviewCountdown(job.interviewDate)}</p>}
-                  <Strip counts={job.readiness} />
+                  {job.interviewDate && <p>{interviewCountdown(job.interviewDate, job.interviewTime)}</p>}
+                  {job.note && <p>{job.note}</p>}
+                  {job.questionCount > 0 && <Strip counts={job.readiness} />}
                   <select aria-label={`Stage of ${job.title}`} value={job.status} onChange={(event) => onMove(job, event.target.value)}>
                     {STATUSES.map((status) => <option key={status.id} value={status.id}>{status.label}</option>)}
                   </select>

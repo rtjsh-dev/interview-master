@@ -5,10 +5,10 @@ import api, { errorMessage } from '../../lib/api.js'
 import { downloadBlob, fileSlug, reportToMarkdown } from '../../lib/download.js'
 import { daysUntil, formatDate, formatDay, interviewCountdown, STATUSES } from '../../lib/format.js'
 import { useReport } from '../../lib/useReport.js'
-import { Crumbs, ErrorState, Facts, PageLoader } from '../../ui/basics.jsx'
-import { Field } from '../../ui/forms.jsx'
+import { Crumbs, EmptyState, ErrorState, Facts, PageLoader } from '../../ui/basics.jsx'
 import { ConfirmDialog, Dialog, Menu } from '../../ui/overlays.jsx'
 import { useToast } from '../../ui/toast.js'
+import ApplicationFields from '../jobs/ApplicationFields.jsx'
 import Documents from './Documents.jsx'
 import Overview from './Overview.jsx'
 import Plan from './Plan.jsx'
@@ -21,8 +21,16 @@ const TABS = [
   { id: 'documents', label: 'Resume and letter', Panel: Documents }
 ]
 
-function EditDialog({ report, onSave, onClose }) {
-  const [form, setForm] = useState({ title: report.title, company: report.company || '', interviewDate: report.interviewDate || '' })
+function EditDialog({ report, hasQuestions, onSave, onClose }) {
+  const [form, setForm] = useState({
+    title: report.title,
+    company: report.company || '',
+    status: report.status || 'saved',
+    appliedDate: report.appliedDate || '',
+    jobUrl: report.jobUrl || '',
+    interviewDate: report.interviewDate || '',
+    interviewTime: report.interviewTime || ''
+  })
   const bind = (name) => ({ value: form[name], onChange: (event) => setForm({ ...form, [name]: event.target.value }) })
 
   const onSubmit = (event) => {
@@ -34,9 +42,7 @@ function EditDialog({ report, onSave, onClose }) {
   return (
     <Dialog title="Edit details" onClose={onClose}>
       <form className="stack" onSubmit={onSubmit}>
-        <Field label="Job title" id="title"><input type="text" required pattern=".*\S.*" maxLength={120} {...bind('title')} /></Field>
-        <Field label="Company" id="company"><input type="text" maxLength={120} {...bind('company')} /></Field>
-        <Field label="Interview date" id="interviewDate" hint="Changing the date doesn’t rewrite your plan."><input type="date" {...bind('interviewDate')} /></Field>
+        <ApplicationFields form={form} bind={bind} showInterview interviewHint={hasQuestions && 'Changing the date doesn’t rewrite your plan.'} />
         <div className="actions actions-end">
           <button type="button" className="btn btn-line" onClick={onClose}>Cancel</button>
           <button className="btn">Save</button>
@@ -80,6 +86,8 @@ export default function Job() {
   if (loading) return <PageLoader />
   if (error) return <ErrorState message={error} onRetry={reload} />
 
+  // A job that's only being tracked has none
+  const hasQuestions = report.technicalQuestions.length + report.behavioralQuestions.length > 0
   const tab = TABS.find((item) => item.id === params.get('tab')) || TABS[0]
 
   const onExport = () => downloadBlob(new Blob([reportToMarkdown(report)], { type: 'text/markdown' }), `${fileSlug(report.title)}-prep.md`)
@@ -103,33 +111,44 @@ export default function Job() {
         <div>
           <h1 className="display-1">{report.title}</h1>
           <Facts items={report.interviewDate
-            ? [report.company, interviewCountdown(report.interviewDate), daysUntil(report.interviewDate) >= 0 && formatDay(report.interviewDate)]
-            : [report.company, `Added ${formatDate(report.createdAt)}`]}
+            ? [report.company, interviewCountdown(report.interviewDate, report.interviewTime), daysUntil(report.interviewDate) >= 0 && formatDay(report.interviewDate)]
+            : [report.company, report.appliedDate ? `Applied ${formatDay(report.appliedDate)}` : `Added ${formatDate(report.createdAt)}`]}
           />
+          {report.jobUrl && <p><a href={report.jobUrl} target="_blank" rel="noopener noreferrer">Open the job post</a></p>}
         </div>
         <div className="actions">
           <select aria-label="Application stage" value={report.status || 'saved'} onChange={(event) => saveDetails({ status: event.target.value })}>
             {STATUSES.map((status) => <option key={status.id} value={status.id}>{status.label}</option>)}
           </select>
-          <Link className="btn btn-line" to={`/app/mock?report=${reportId}`}>Mock interview</Link>
-          <Link className="btn" to={`/app/reports/${reportId}/flashcards`}>Flashcards</Link>
+          {hasQuestions && (
+            <>
+              <Link className="btn btn-line" to={`/app/mock?report=${reportId}`}>Mock interview</Link>
+              <Link className="btn" to={`/app/reports/${reportId}/flashcards`}>Flashcards</Link>
+            </>
+          )}
           <Menu
             label="More actions"
             items={[
               { label: 'Edit details', icon: Pencil, onSelect: () => setDialog('edit') },
-              { label: 'Download as Markdown', icon: FileDown, onSelect: onExport },
+              ...(hasQuestions ? [{ label: 'Download as Markdown', icon: FileDown, onSelect: onExport }] : []),
               { label: 'Delete job', icon: Trash2, danger: true, onSelect: () => setDialog('delete') }
             ]}
           />
         </div>
       </header>
 
-      <div className="folder">
-        <Tabs current={tab} onChange={(id) => setParams({ tab: id }, { replace: true, preventScrollReset: true })} />
-        <Section tab={tab} {...state} openTab={(id) => setParams({ tab: id })} />
-      </div>
+      {hasQuestions ? (
+        <div className="folder">
+          <Tabs current={tab} onChange={(id) => setParams({ tab: id }, { replace: true, preventScrollReset: true })} />
+          <Section tab={tab} {...state} openTab={(id) => setParams({ tab: id })} />
+        </div>
+      ) : (
+        <EmptyState title="No questions yet" action={<Link className="btn btn-big" to={`/app/new?job=${reportId}`}>Create questions</Link>}>
+          Add the job post and your resume to get the questions you’re likely to face, a plan and documents for this job.
+        </EmptyState>
+      )}
 
-      {dialog === 'edit' && <EditDialog report={report} onSave={saveDetails} onClose={() => setDialog('')} />}
+      {dialog === 'edit' && <EditDialog report={report} hasQuestions={hasQuestions} onSave={saveDetails} onClose={() => setDialog('')} />}
       {dialog === 'delete' && (
         <ConfirmDialog title="Delete this job?" confirmLabel="Delete job" keepLabel="Keep it" busy={deleting} onConfirm={onDelete} onClose={() => setDialog('')}>
           This also deletes its notes, cover letter and mock interviews. It can’t be undone.

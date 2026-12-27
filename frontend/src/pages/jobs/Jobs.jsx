@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Columns3, List } from 'lucide-react'
+import { Columns3, List, Plus } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api.js'
 import { STATUSES } from '../../lib/format.js'
 import { useFetch } from '../../lib/useFetch.js'
 import { EmptyState, ErrorState, PageLoader } from '../../ui/basics.jsx'
 import { Choice } from '../../ui/forms.jsx'
 import { useToast } from '../../ui/toast.js'
+import AddApplication from './AddApplication.jsx'
 import Board from './Board.jsx'
 import JobRows from './JobRows.jsx'
 
@@ -27,16 +28,36 @@ export default function Jobs() {
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('newest')
+  const [adding, setAdding] = useState(false)
   const { data: jobs, error, loading, reload, setData } = useFetch('/interview/report')
   const view = params.get('view') === 'board' ? 'board' : 'list'
 
   if (loading) return <PageLoader />
   if (error) return <ErrorState message={error} onRetry={reload} />
+  const dialog = adding && (
+    <AddApplication
+      onClose={() => setAdding(false)}
+      onAdded={(job) => {
+        setData((current) => [job, ...current])
+        setAdding(false)
+      }}
+    />
+  )
+
   if (!jobs.length) {
+    const actions = (
+      <div className="actions">
+        <Link className="btn btn-big" to="/app/new">Add a job</Link>
+        <button type="button" className="btn btn-line btn-big" onClick={() => setAdding(true)}>Add application</button>
+      </div>
+    )
     return (
-      <EmptyState heading="h1" title="No jobs yet" action={<Link className="btn btn-big" to="/app/new">Add a job</Link>}>
-        Each job gets its own questions, plan and documents, written from its post.
-      </EmptyState>
+      <>
+        <EmptyState heading="h1" title="No jobs yet" action={actions}>
+          Add a job to get questions, a plan and documents written from its post. Or just track an application and create them later.
+        </EmptyState>
+        {dialog}
+      </>
     )
   }
 
@@ -66,7 +87,10 @@ export default function Jobs() {
     <>
       <header className="page-head">
         <h1 className="display-1">Jobs</h1>
-        <Choice label="View" options={VIEWS} value={view} onChange={(id) => setParams(id === 'board' ? { view: id } : {}, { replace: true })} />
+        <div className="actions">
+          <Choice label="View" options={VIEWS} value={view} onChange={(id) => setParams(id === 'board' ? { view: id } : {}, { replace: true })} />
+          <button type="button" className="btn" onClick={() => setAdding(true)}><Plus size={20} aria-hidden="true" />Add application</button>
+        </div>
       </header>
       <div className="filters">
         <input type="search" placeholder="Search by job or company" aria-label="Search jobs" value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -76,6 +100,7 @@ export default function Jobs() {
       </div>
       {!shown.length && <p className="lead">No jobs match “{search}”.</p>}
       {view === 'board' ? <Board jobs={shown} onMove={onMove} /> : <JobRows jobs={shown} />}
+      {dialog}
     </>
   )
 }

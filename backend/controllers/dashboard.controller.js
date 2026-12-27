@@ -6,13 +6,13 @@ const { localDay, shiftDay, currentStreak } = require("../utils/activity.js")
 
 const ACTIVITY_DAYS = 84
 
-// Soonest upcoming interview, otherwise the newest open report
+// Soonest upcoming interview, otherwise the newest open job, preferring one with questions
 function pickFocus(reports, today) {
   const open = reports.filter((report) => !["offer", "closed"].includes(report.status))
   const upcoming = open
     .filter((report) => report.interviewDate >= today)
-    .sort((a, b) => a.interviewDate.localeCompare(b.interviewDate))
-  return upcoming[0] || open[0] || null
+    .sort((a, b) => `${a.interviewDate} ${a.interviewTime}`.localeCompare(`${b.interviewDate} ${b.interviewTime}`))
+  return upcoming[0] || open.find((report) => report.questionCount) || open[0] || null
 }
 
 async function nextSteps(report) {

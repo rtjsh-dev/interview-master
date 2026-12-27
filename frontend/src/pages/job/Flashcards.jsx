@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { CONFIDENCE } from '../../lib/format.js'
 import { allQuestions } from '../../lib/questions.js'
 import { useReport } from '../../lib/useReport.js'
@@ -89,6 +89,7 @@ export default function Flashcards() {
 
   if (loading) return <PageLoader />
   if (error) return <ErrorState message={error} onRetry={reload} />
+  if (!allQuestions(report).length) return <Navigate to={`/app/reports/${reportId}`} replace />
 
   return (
     <>

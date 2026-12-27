@@ -49,10 +49,14 @@ const interviewReportSchema = new mongoose.Schema({
   title: { type: String, required: [true, "Job title is required."] },
   company: { type: String, default: "" },
   status: { type: String, enum: APPLICATION_STATUSES, default: "saved" },
-  // YYYY-MM-DD string, so time zones can't shift it
+  // YYYY-MM-DD and HH:MM strings, so time zones can't shift them
   interviewDate: { type: String, default: "" },
+  interviewTime: { type: String, default: "" },
+  appliedDate: { type: String, default: "" },
+  jobUrl: { type: String, default: "" },
 
-  jobDescription: { type: String, required: [true, "Job description is required."] },
+  // Empty on jobs that are only being tracked, until questions are created for them
+  jobDescription: { type: String, default: "" },
   // Resume text, plus the PDF if one was uploaded
   resume: String,
   resumeName: String,
@@ -75,6 +79,11 @@ const interviewReportSchema = new mongoose.Schema({
   generatedResumePdf: { type: Buffer, select: false }
 }, {
   timestamps: true
+})
+
+// A time means nothing without a date
+interviewReportSchema.pre("save", function () {
+  if (!this.interviewDate) this.interviewTime = ""
 })
 
 const interviewReportModel = mongoose.model("InterviewReport", interviewReportSchema)

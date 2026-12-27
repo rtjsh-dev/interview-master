@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import api, { errorMessage } from '../../lib/api.js'
-import { daysUntil, formatDay, plural } from '../../lib/format.js'
+import { daysUntil, formatDay, formatTime, plural } from '../../lib/format.js'
 import { useShuffle } from '../../lib/motion.js'
 import { useFetch } from '../../lib/useFetch.js'
 import QuestionCard from '../../ui/QuestionCard.jsx'
@@ -24,7 +24,7 @@ function Countdown({ job }) {
   return (
     <h1 className="countdown">
       <strong>{days === 0 ? 'Today' : plural(days, 'day')}</strong>{' '}
-      <span>{days === 0 ? 'is your interview for ' : 'until your interview for '}{name}, {formatDay(job.interviewDate, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+      <span>{days === 0 ? 'is your interview for ' : 'until your interview for '}{name}, {formatDay(job.interviewDate, { weekday: 'long', month: 'long', day: 'numeric' })}{job.interviewTime && ` at ${formatTime(job.interviewTime)}`}</span>
     </h1>
   )
 }
@@ -33,22 +33,33 @@ function Next({ focus }) {
   const { report: job, questions } = focus
   const [first] = questions
   const base = `/app/reports/${job._id}`
+  const tracked = !job.questionCount
 
   return (
-    <section className="next" aria-label="Next interview">
+    <section className={tracked ? 'next is-tracked' : 'next'} aria-label="Next interview">
       <div className="next-when">
         <Countdown job={job} />
         <div className="actions">
-          <Link className="btn btn-big" to={`${base}/flashcards`}>Practice flashcards</Link>
-          <Link className="btn btn-line btn-big" to={`/app/mock?report=${job._id}`}>Mock interview</Link>
+          {tracked ? <Link className="btn btn-big" to={`/app/new?job=${job._id}`}>Create questions</Link> : (
+            <>
+              <Link className="btn btn-big" to={`${base}/flashcards`}>Practice flashcards</Link>
+              <Link className="btn btn-line btn-big" to={`/app/mock?report=${job._id}`}>Mock interview</Link>
+            </>
+          )}
         </div>
       </div>
-      <div className="next-pile">
-        <h2>{job.questionCount} questions</h2>
-        <Pile counts={job.readiness} />
-      </div>
+      {!tracked && (
+        <div className="next-pile">
+          <h2>{job.questionCount} questions</h2>
+          <Pile counts={job.readiness} />
+        </div>
+      )}
       <div className="next-card">
-        {first ? (
+        {tracked ? (
+          <QuestionCard type="technical" tab="No questions yet" question="What will they ask you?">
+            <p>Add the job post and your resume to find out.</p>
+          </QuestionCard>
+        ) : first ? (
           <QuestionCard type={first.type} question={first.question} under={questions.length - 1}>
             <p>{first.confidence === 1 ? 'You marked this one shaky.' : first.confidence === 2 ? 'You’re nearly there with this one.' : 'You haven’t tried this one yet.'}</p>
             <Link className="btn" to={`${base}?tab=questions&open=${first.type}-${first.index}`}>Work on it</Link>
@@ -117,8 +128,10 @@ export default function Today() {
 
       {focus && (
         <section className="today-plan">
-          <div className="section-head"><h2>Next on your plan</h2><Link to={`/app/reports/${focus.report._id}?tab=plan`}>Whole plan</Link></div>
-          {focus.tasks.length ? <Tasks tasks={focus.tasks} onDone={onTaskDone} /> : <p className="lead">Every task is done.</p>}
+          <div className="section-head"><h2>Next on your plan</h2>{focus.report.questionCount > 0 && <Link to={`/app/reports/${focus.report._id}?tab=plan`}>Whole plan</Link>}</div>
+          {focus.tasks.length
+            ? <Tasks tasks={focus.tasks} onDone={onTaskDone} />
+            : <p className="lead">{focus.report.questionCount ? 'Every task is done.' : 'No plan yet. Create questions for this job to get one.'}</p>}
         </section>
       )}
 

@@ -31,7 +31,7 @@
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(228px, 1fr); gap: 12px; margin: 0 calc(-1 * clamp(20px, 4vw, 64px)); padding: 4px clamp(20px, 4vw, 64px) 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: clamp(20px, 4vw, 64px); }
 .board section { min-height: 420px; padding: 16px 12px; border-radius: 18px; background: var(--well); scroll-snap-align: start; transition: box-shadow var(--quick); }
 .board section.is-over { box-shadow: inset 0 0 0 2px var(--accent); }
-.board h2 { display: flex; justify-content: space-between; padding: 0 6px 14px; font: 500 1.125rem/1.15 var(--text); span { color: var(--ink-soft); } }
+.board :is(h2, h3) { display: flex; justify-content: space-between; padding: 0 6px 14px; font: 500 1.125rem/1.15 var(--text); span { color: var(--ink-soft); } }
 .board ul { display: grid; gap: 10px; }
 .ticket {
   display: grid;
@@ -43,7 +43,8 @@
   cursor: grab;
   transition: transform var(--settle), box-shadow var(--quick);
   &:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--line), 0 10px 22px rgb(10 14 18 / .12); }
-  > a { color: var(--ink); font: 500 1.125rem/1.15 var(--text); text-decoration: none; overflow-wrap: anywhere; &:hover { text-decoration: underline; } }
+  > a, > strong { color: var(--ink); font: 500 1.125rem/1.15 var(--text); text-decoration: none; overflow-wrap: anywhere; }
+  > a:hover { text-decoration: underline; }
   > p { color: var(--ink-soft); font-size: 1rem; line-height: 1.35; }
   .strip { flex-wrap: wrap; margin: 6px 0; .slip { height: 16px; width: 6px; } }
   select { width: 100%; min-height: 44px; padding-block: 8px; font-size: 1rem; }

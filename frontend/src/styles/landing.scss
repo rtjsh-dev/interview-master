@@ -280,6 +280,13 @@ input[type='range'] {
   .calendar-days span { width: 3.6em; }
 }
 
+.landing > .track { padding-top: 0; }
+.track-add { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0 20px; input { flex: 1 1 200px; max-width: 320px; width: auto; } }
+// The board scrolls to the screen edges, so it follows the landing page's side padding
+.track .board { margin-inline: calc(-1 * clamp(20px, 6vw, 96px)); padding-inline: clamp(20px, 6vw, 96px); scroll-padding-left: clamp(20px, 6vw, 96px); }
+.track .board section { min-height: 320px; }
+.track-next { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 16px; font-size: 1.125rem; }
+
 .landing > .extras { padding-top: 0; }
 .extras ul { margin-top: 32px; border-top: 1px solid var(--edge); }
 .extras li {

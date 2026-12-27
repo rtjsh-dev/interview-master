@@ -85,9 +85,12 @@ export default function Mocks() {
   if (jobs.loading || sessions.loading) return <PageLoader />
   const failed = [jobs, sessions].find((item) => item.error)
   if (failed) return <ErrorState message={failed.error} onRetry={failed.reload} />
-  if (!jobs.data.length) {
+  // Tracked applications have nothing to ask yet
+  const ready = jobs.data.filter((job) => job.questionCount > 0)
+  if (!ready.length) {
+    const tracking = jobs.data.length > 0
     return (
-      <EmptyState heading="h1" title="Add a job first" action={<Link className="btn btn-big" to="/app/new">Add a job</Link>}>
+      <EmptyState heading="h1" title={tracking ? 'Create questions first' : 'Add a job first'} action={<Link className="btn btn-big" to={tracking ? '/app/reports' : '/app/new'}>{tracking ? 'Choose a job' : 'Add a job'}</Link>}>
         The interviewer asks from one of your jobs, so it knows the role and your background.
       </EmptyState>
     )
@@ -110,7 +113,7 @@ export default function Mocks() {
     <>
       <div className="mock-intro">
         <div><h1 className="display-1">Mock interview</h1><p className="lead">One question at a time, with a clock. Answer out loud or type, and get your own words back marked up.</p></div>
-        <StartForm jobs={jobs.data} />
+        <StartForm jobs={ready} />
       </div>
       <Past sessions={sessions.data} onRemove={setRemoving} />
       {removing && (

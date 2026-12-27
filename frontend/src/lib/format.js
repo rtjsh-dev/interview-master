@@ -40,13 +40,20 @@ export function formatDate(iso) {
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export function interviewCountdown(day) {
+// HH:MM, shown the way the user's device writes times
+export function formatTime(time) {
+  const [hours, minutes] = time.split(':').map(Number)
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+}
+
+export function interviewCountdown(day, time) {
   if (!day) return ''
   const days = daysUntil(day)
   if (days < 0) return `Interviewed ${formatDay(day)}`
-  if (days === 0) return 'Interview today'
-  if (days === 1) return 'Interview tomorrow'
-  return `Interview in ${days} days`
+  const at = time ? ` at ${formatTime(time)}` : ''
+  if (days === 0) return `Interview today${at}`
+  if (days === 1) return `Interview tomorrow${at}`
+  return `Interview in ${days} days${at}`
 }
 
 // Same limits as the backend uses for answers

@@ -26,7 +26,11 @@ function toReportSummary(report) {
     company: report.company || "",
     status: report.status || "saved",
     interviewDate: report.interviewDate || "",
-    matchScore: report.matchScore ?? 0,
+    interviewTime: report.interviewTime || "",
+    appliedDate: report.appliedDate || "",
+    jobUrl: report.jobUrl || "",
+    // null until questions are created
+    matchScore: report.matchScore ?? null,
     createdAt: report.createdAt,
     questionCount: questions.length,
     practicedCount: questions.filter((item) => item.confidence > 0).length,
@@ -39,7 +43,7 @@ function toReportSummary(report) {
 }
 
 const SUMMARY_FIELDS = [
-  "title company status interviewDate matchScore createdAt",
+  "title company status interviewDate interviewTime appliedDate jobUrl matchScore createdAt",
   "technicalQuestions.confidence behavioralQuestions.confidence",
   "preparationPlan.tasks preparationPlan.doneTasks"
 ].join(" ")
@@ -78,11 +82,28 @@ async function resolveResume(req, user) {
   throw new HttpError(400, "Please add your resume as a PDF or as text.")
 }
 
+async function trackJob(req, res) {
+  const report = await interviewReportModel.create({ ...req.body, user: req.user.id })
+  res.status(201).json({ message: "Job added.", data: toReportSummary(report) })
+}
+
+// The tracked job that questions are being created for
+async function findTracked(req) {
+  const report = await interviewReportModel.findOne({ _id: req.body.reportId, user: req.user.id })
+  if (!report) throw new HttpError(404, "We couldn't find that job.")
+  if (report.technicalQuestions.length || report.behavioralQuestions.length) {
+    throw new HttpError(409, "This job already has questions.")
+  }
+  return report
+}
+
 async function createReport(req, res) {
   const { title, company, interviewDate, jobDescription, selfDescription, remember } = req.body
   const user = await userModel.findById(req.user.id)
   if (!user) throw new HttpError(401, "Please sign in to continue.")
 
+  // Checked first, so no time is spent writing questions that can't be saved
+  const tracked = req.body.reportId ? await findTracked(req) : null
   const resume = await resolveResume(req, user)
   const generated = await ai.generateInterviewReport({
     title,
@@ -95,19 +116,23 @@ async function createReport(req, res) {
 
   const { name: resumeName, text: resumeText } = resume
   const resumeFile = resume.upload ? await keepFile(user._id, resume.upload) : resume.file
-  const report = await interviewReportModel.create({
-    ...generated,
+  // A tracked job keeps its stage, link and dates
+  const report = tracked || new interviewReportModel({
     user: user._id,
+    status: interviewDate ? "interviewing" : "saved"
+  })
+  report.set({
+    ...generated,
     title,
     company,
     interviewDate,
-    status: interviewDate ? "interviewing" : "saved",
     resume: resumeText,
     resumeName,
     resumeFile,
     selfDescription,
     jobDescription
   })
+  await report.save()
 
   if (remember) {
     if (selfDescription) user.about = selfDescription
@@ -131,7 +156,9 @@ async function getReport(req, res) {
 
 async function updateReport(req, res) {
   const report = await findReport(req)
+  const justApplied = req.body.status === "applied" && report.status !== "applied"
   report.set(req.body)
+  if (justApplied && !report.appliedDate) report.appliedDate = localDay(req)
   await report.save()
   res.json({ message: "Saved.", data: toReportResponse(report) })
 }
@@ -177,6 +204,7 @@ async function addQuestions(req, res) {
   const { type, topic } = req.body
   const field = `${type}Questions`
   const report = await findReport(req)
+  if (!report.jobDescription?.trim()) throw new HttpError(422, "Create the questions for this job first.")
 
   const room = MAX_QUESTIONS_PER_TYPE - report[field].length
   if (room <= 0) throw new HttpError(400, `This report already has ${MAX_QUESTIONS_PER_TYPE} ${type} questions.`)
@@ -247,6 +275,7 @@ async function downloadResumePdf(req, res) {
 
 module.exports = {
   listReportSummaries,
+  trackJob,
   createReport,
   listReports,
   getReport,

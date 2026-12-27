@@ -41,6 +41,9 @@
   .today-activity { grid-column: span 3; }
 }
 
+// A tracked job has no pile of questions
+@media (min-width: 760px) { .next.is-tracked { grid-template-columns: 3fr 2fr; .next-when { grid-column: auto; } } }
+
 .trend { position: relative; height: 220px; margin: 28px 0 8px; }
 .trend-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); small { position: absolute; right: 0; bottom: 2px; color: var(--ink-soft); font-size: .9375rem; font-variant-numeric: tabular-nums; } }
 .trend-plot { position: absolute; inset: 0 52px 0 14px; }

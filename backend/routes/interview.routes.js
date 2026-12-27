@@ -17,12 +17,20 @@ const title = z.string("Please enter the job title.").trim()
   .max(120, "Job titles can be up to 120 characters.")
 const company = z.string().trim().max(120, "Company names can be up to 120 characters.")
 const interviewDate = z.union([z.literal(""), z.iso.date()], "Please choose a valid interview date.")
+const appliedDate = z.union([z.literal(""), z.iso.date()], "Please choose a valid date for when you applied.")
+const interviewTime = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, "Please enter a valid interview time.")
+// Only web links, because the page makes it clickable
+const jobUrl = z.string().trim().max(2000, "That link is too long.")
+  .regex(/^(https?:\/\/\S+)?$/i, "Job links must start with http:// or https://.")
+const status = z.enum(APPLICATION_STATUSES, "Unknown status.")
 const questionType = z.enum(["technical", "behavioral"], "Unknown question type.")
 const index = z.number().int().min(0).max(100)
 // Multipart fields are always strings
 const flag = z.string().optional().transform((value) => value === "true")
 
 interviewRouter.post("/", uploadResume, validateBody(z.object({
+  // Set when creating questions for a job that's already tracked
+  reportId: z.string().regex(/^([a-f\d]{24})?$/i, "That job link is not valid.").default(""),
   title,
   company: company.default(""),
   interviewDate: interviewDate.default(""),
@@ -42,6 +50,17 @@ interviewRouter.post("/", uploadResume, validateBody(z.object({
 
 interviewRouter.get("/report", controller.listReports)
 
+// Tracks an application without writing questions for it
+interviewRouter.post("/report", validateBody(z.object({
+  title,
+  company: company.default(""),
+  status: status.default("applied"),
+  jobUrl: jobUrl.default(""),
+  appliedDate: appliedDate.default(""),
+  interviewDate: interviewDate.default(""),
+  interviewTime: interviewTime.default("")
+})), controller.trackJob)
+
 const report = express.Router({ mergeParams: true })
 interviewRouter.use("/report/:interviewId", validateId("interviewId"), report)
 
@@ -51,7 +70,10 @@ report.patch("/", validateBody(z.object({
   title: title.optional(),
   company: company.optional(),
   interviewDate: interviewDate.optional(),
-  status: z.enum(APPLICATION_STATUSES, "Unknown status.").optional()
+  interviewTime: interviewTime.optional(),
+  appliedDate: appliedDate.optional(),
+  jobUrl: jobUrl.optional(),
+  status: status.optional()
 })), controller.updateReport)
 
 report.get("/resume", controller.getReportResume)

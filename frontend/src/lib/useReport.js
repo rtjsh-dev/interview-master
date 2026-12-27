@@ -41,7 +41,12 @@ export function useReport(reportId) {
 
   const saveDetails = useCallback((changes) => {
     setData((current) => ({ ...current, ...changes }))
-    return save(() => api.patch(path, changes))
+    return save(async () => {
+      const { data } = await api.patch(path, changes)
+      // The server fills in some dates itself
+      const { appliedDate, interviewTime } = data.data
+      setData((current) => ({ ...current, appliedDate, interviewTime }))
+    })
   }, [path, save, setData])
 
   return { ...state, report, setReport: setData, reload, saveQuestion, saveTask, saveDetails }

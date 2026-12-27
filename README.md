@@ -15,6 +15,7 @@ Interview Master helps you practice for a specific job. Paste a job post and add
 - **Mock interviews:** have each question read to you, type or speak your answer, and get a score, your own words marked up (keep, vague, cut) and a stronger version. Scores feed back into your question confidence.
 - **Documents:** a tailored, ATS-friendly resume PDF and an editable cover letter in three tones.
 - **Jobs:** see every job as a list or on a drag-and-drop board from saved to offer.
+- **Applications:** track a job you applied to with its link, the day you applied and the interview date and time. No resume or AI needed, and you can create its questions later.
 - **Today:** the question to practice next, tasks from your plan, practice streak, 12-week activity and mock score trend.
 - **Account:** email or Google sign-in, a code by email to confirm each address once, saved resume, uploaded resumes you can open again, light and dark themes, password change and full account deletion.
 
